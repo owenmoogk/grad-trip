@@ -1479,7 +1479,7 @@ a:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center;
   display: block;
   transform: scale(1);
   transition: transform 680ms var(--ease-editorial);
@@ -1825,7 +1825,7 @@ a:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center;
   display: block;
   transition: transform 280ms var(--ease-editorial);
 }
@@ -3376,7 +3376,7 @@ a:focus-visible {
 
 .cover-path-picker {
   display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 5px;
   margin-bottom: 24px;
@@ -3431,19 +3431,35 @@ a:focus-visible {
   color: rgba(245, 246, 243, 0.92);
 }
 
-.cal-swatch.indo {
-  background-color: rgba(229, 179, 84, 0.36);
-  border: 1px solid rgba(229, 179, 84, 0.85);
+.c-china {
+  --country: 127 178 229;
 }
 
-.cal-cell.kind-indo {
-  background-color: rgba(229, 179, 84, 0.18);
-  border-color: rgba(229, 179, 84, 0.5);
-  color: #fff6e0;
+.c-indonesia {
+  --country: 94 212 198;
 }
 
-.cal-cell.kind-indo .cal-badge {
-  color: #f0c467;
+.c-vietnam {
+  --country: 240 138 75;
+}
+
+.c-thailand {
+  --country: 183 156 237;
+}
+
+.cal-swatch.country {
+  background-color: rgb(var(--country) / 0.34);
+  border: 1px solid rgb(var(--country) / 0.85);
+}
+
+.cal-cell.country {
+  background-color: rgb(var(--country) / 0.17);
+  border-color: rgb(var(--country) / 0.48);
+  color: #f5f6f3;
+}
+
+.cal-cell.country .cal-badge {
+  color: rgb(var(--country));
 }
 
 .leg-swatch.bridge {
@@ -3454,37 +3470,143 @@ a:focus-visible {
   background-color: #e5b354;
 }
 
-.stop-index-row.is-indo-stop .stop-num {
-  background-color: rgba(94, 212, 198, 0.18);
-  color: #5ed4c6;
+.stop-index-row[class*='c-'] .stop-num {
+  background-color: rgb(var(--country) / 0.18);
+  color: rgb(var(--country));
 }
 
-.stop-index-row.is-indo-stop.active .stop-num {
-  background-color: #5ed4c6;
+.stop-index-row[class*='c-'].active .stop-num {
+  background-color: rgb(var(--country));
   color: #0b131c;
 }
 
-.rail-node.is-indo .rail-dot {
-  border-color: rgba(94, 212, 198, 0.72);
+.rail-node[class*='c-'] .rail-dot {
+  border-color: rgb(var(--country) / 0.72);
 }
 
-.rail-node.is-indo.current .rail-dot,
-.rail-node.is-indo.past .rail-dot {
-  background-color: #5ed4c6;
-  border-color: #5ed4c6;
+.rail-node[class*='c-'].current .rail-dot,
+.rail-node[class*='c-'].past .rail-dot {
+  background-color: rgb(var(--country));
+  border-color: rgb(var(--country));
+}
+
+/* Collage layouts for 6 and 7 stops (8 is the plain 4x2 grid) */
+.pitch-collage-bg.tiles-6 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.pitch-collage-bg.tiles-7 {
+  grid-template-columns: repeat(12, 1fr);
+}
+
+.tiles-7 .collage-tile {
+  grid-column: span 3;
+}
+
+.tiles-7 .collage-tile:nth-child(n + 5) {
+  grid-column: span 4;
+}
+
+.tiles-6 .collage-tile:nth-child(4) .collage-tile-name {
+  top: auto;
+  bottom: calc(var(--bottom-h) + 10px);
+}
+
+.pitch-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--dark-ink-secondary);
+}
+
+.pitch-tally strong {
+  font-size: 1.15rem;
+  color: var(--dark-jade);
+}
+
+/* What kind of day it is */
+.tag-chip {
+  --tag: 245 246 243;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background-color: rgb(var(--tag) / 0.13);
+  color: rgb(var(--tag));
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag-big_hike,
+.tag-hike {
+  --tag: 158 211 128;
+}
+
+.tag-beach {
+  --tag: 114 200 240;
+}
+
+.tag-hands_on {
+  --tag: 240 202 125;
+}
+
+.tag-thrill {
+  --tag: 255 148 132;
+}
+
+.eat-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.38;
+}
+
+.eat-list strong {
+  display: block;
+  font-size: var(--text-base);
+}
+
+.eat-list span {
+  color: var(--dark-ink-secondary);
+}
+
+.eat-list em {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  color: var(--dark-jade);
+}
+
+.eat-list b {
+  font-weight: 600;
+}
+
+.photo-credit {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 400;
+  opacity: 0.78;
+}
+
+.photo-credit a {
+  color: inherit;
+}
+
+.flights-modal-body.no-image {
+  grid-template-columns: 1fr;
 }
 
 .modal-tab-row {
   margin: 0 0 16px;
-}
-
-.budget-clean-list.dense-budget-list {
-  gap: 5px;
-}
-
-.budget-clean-list.dense-budget-list .budget-clean-row {
-  padding: 5px 0;
-  font-size: 0.875rem;
 }
 
 /* ==================== NON-FULLSCREEN 16:9 DESKTOP VIEWPORTS ==================== */
@@ -4268,8 +4390,8 @@ a:focus-visible {
   }
 
   .top-bar {
-    padding: 0 12px;
-    gap: 8px;
+    padding: 0 8px;
+    gap: 4px;
   }
 
   .brand-wordmark {
@@ -4281,8 +4403,9 @@ a:focus-visible {
   }
 
   .path-switch-opt {
-    padding: 4px 8px;
-    font-size: 0.75rem;
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    white-space: nowrap;
   }
 
   .top-bar-actions {
@@ -4290,7 +4413,7 @@ a:focus-visible {
   }
 
   .nav-action-btn {
-    padding: 6px 7px;
+    padding: 6px 5px;
   }
 
   .cover-path-picker {
@@ -4351,9 +4474,22 @@ a:focus-visible {
     padding: calc(var(--top-h) + 18px) 16px calc(var(--bottom-h) + 28px) 16px;
   }
 
-  .pitch-collage-bg {
+  .pitch-collage-bg[class*='tiles-'] {
     grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(4, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: 1fr;
+  }
+
+  .tiles-7 .collage-tile:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .tiles-7 .collage-tile:nth-child(7) {
+    grid-column: span 2;
+  }
+
+  .eat-list {
+    grid-template-columns: 1fr;
   }
 
   .collage-tile-name {
@@ -4411,9 +4547,43 @@ a:focus-visible {
     gap: 4px;
   }
 
+  .timing-visual-grid > *,
+  .quad-grid > * {
+    min-width: 0;
+  }
+
+  .calendar-stage {
+    padding: 14px 10px;
+  }
+
+  .calendar-legend-row {
+    flex-wrap: wrap;
+  }
+
+  .cal-grid,
+  .cal-weekdays {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .cal-cell {
+    padding: 5px 4px;
+    overflow: hidden;
+  }
+
+  .cal-badge {
+    font-size: 0.6rem;
+  }
+
+  .dock-running-cost {
+    min-width: 0;
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+
   .bottom-dock {
     padding: 0 14px;
-    gap: 10px;
+    gap: 8px;
     grid-template-columns: auto 1fr auto;
   }
 

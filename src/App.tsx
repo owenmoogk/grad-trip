@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,17 +9,9 @@ import {
   Utensils,
   Camera,
 } from 'lucide-react';
-import {
-  CrewMode,
-  SlideDefinition,
-  Tier,
-  TripPath,
-  assetUrl,
-  computeRunningTotal,
-  formatCAD,
-  resolveCrewImage,
-} from './data/slidesData';
-import { getPathDeck } from './data/pathDecks';
+import { formatCAD, photoUrl, runningTotal } from './data/format';
+import { DECKS, TRIP_ORDER } from './data/trips';
+import type { CrewMode, SlideDefinition, Tier, TripPath } from './data/types';
 import { CitySlide } from './components/CitySlide';
 import {
   CoverSlide,
@@ -37,39 +29,24 @@ import {
   TradeoffsWildcardsSlide,
   WeatherSlide,
 } from './components/ClosingSlides';
-import { CrewPhotoLightbox, FlightsProofModal, KosherCardModal } from './components/Modals';
+import { PhotoLightbox, FlightsProofModal, KosherCardModal } from './components/Modals';
 import { SlideOverviewDrawer } from './components/SlideOverviewDrawer';
 import { soundEngine } from './audio/SoundEngine';
 
 const TRANSITION_MS = 520;
 const MORPH_MS = 460;
 
-function readInitialPath(): TripPath {
-  if (typeof window === 'undefined') return 'indo_china';
-  const params = new URLSearchParams(window.location.search);
-  const p = (params.get('path') ?? window.location.hash.replace(/^#/, '')).toLowerCase();
-  if (p === 'china' || p === 'china-only' || p === 'china_only') {
-    return 'china';
-  }
-  return 'indo_china';
-}
+const DEFAULT_PATH: TripPath = 'indo_china';
 
-const SHARED_CITY_MAP: Record<string, string> = {
-  beijing: 'indo_beijing',
-  indo_beijing: 'beijing',
-  xian: 'indo_xian',
-  indo_xian: 'xian',
-  chongqing: 'indo_chongqing',
-  indo_chongqing: 'chongqing',
-  zhangjiajie: 'indo_zhangjiajie',
-  indo_zhangjiajie: 'zhangjiajie',
-  hongkong: 'indo_hongkong',
-  indo_hongkong: 'hongkong',
-};
+function readInitialPath(): TripPath {
+  const p = new URLSearchParams(window.location.search).get('path') ?? window.location.hash.slice(1);
+  const normalized = p.toLowerCase().replace(/-/g, '_');
+  return TRIP_ORDER.find((t) => t === normalized) ?? DEFAULT_PATH;
+}
 
 export default function App() {
   const [tripPath, setTripPath] = useState<TripPath>(readInitialPath);
-  const deck = useMemo(() => getPathDeck(tripPath), [tripPath]);
+  const deck = DECKS[tripPath];
   const slides = deck.slides;
 
   const [activeIdx, setActiveIdx] = useState(0);
@@ -102,25 +79,22 @@ export default function App() {
 
   // Update browser document title + URL hash cleanly when switching paths
   useEffect(() => {
-    document.title =
-      tripPath === 'indo_china'
-        ? 'Indonesia & China, May 2027 · Grad Trip'
-        : 'China, May 2027 · 20-Night Rail Grad Trip';
+    document.title = deck.docTitle;
     try {
       const url = new URL(window.location.href);
-      if (tripPath === 'china') url.searchParams.set('path', 'china');
-      else url.searchParams.delete('path');
+      if (tripPath === DEFAULT_PATH) url.searchParams.delete('path');
+      else url.searchParams.set('path', tripPath);
       window.history.replaceState(null, '', url.toString());
     } catch {
       // ignore sandboxed history restrictions
     }
-  }, [tripPath]);
+  }, [tripPath, deck.docTitle]);
 
-  // Smoothly switch between China Only and Indonesia + China while staying on equivalent slide!
+  // Switch trips but stay on the equivalent slide, so they can be compared side by side
   const switchPath = useCallback(
     (nextPath: TripPath) => {
       if (nextPath === tripPath) return;
-      const nextDeck = getPathDeck(nextPath);
+      const nextDeck = DECKS[nextPath];
       const curr = slides[safeActiveIdx];
 
       if (exitTimerRef.current !== null) {
@@ -132,22 +106,15 @@ export default function App() {
         morphTimerRef.current = null;
       }
 
-      let mappedIdx = 0;
-      if (curr.cityKey && SHARED_CITY_MAP[curr.cityKey]) {
-        const targetKey = SHARED_CITY_MAP[curr.cityKey];
-        const found = nextDeck.slides.findIndex(
-          (s) => s.cityKey === targetKey && s.kind === curr.kind,
-        );
-        mappedIdx = found >= 0 ? found : 3; // Route Atlas fallback
-      } else if (curr.cityKey) {
-        // City unique to one path (e.g., Yangshuo/GZ/SZ or Rinjani/Gili) -> jump cleanly to Route Atlas
-        const routeIdx = nextDeck.slides.findIndex((s) => s.kind === 'route');
-        mappedIdx = routeIdx >= 0 ? routeIdx : 0;
-      } else {
-        // Overview or closing slide -> stay on exact same slide kind for instant side-by-side comparison!
-        const sameKind = nextDeck.slides.findIndex((s) => s.kind === curr.kind);
-        mappedIdx = sameKind >= 0 ? sameKind : 0;
-      }
+      const place = curr.cityKey && deck.stopByKey[curr.cityKey].place;
+      const samePlace = place
+        ? nextDeck.slides.findIndex(
+            (s) => s.kind === curr.kind && s.cityKey && nextDeck.stopByKey[s.cityKey].place === place,
+          )
+        : -1;
+      const fallbackKind = curr.cityKey ? 'route' : curr.kind;
+      const mappedIdx =
+        samePlace >= 0 ? samePlace : Math.max(0, nextDeck.slides.findIndex((s) => s.kind === fallbackKind));
 
       setPrevIdx(null);
       setCityMorph(null);
@@ -156,11 +123,11 @@ export default function App() {
       setActiveIdx(mappedIdx);
       setTransitionGen((g) => g + 1);
     },
-    [tripPath, slides, safeActiveIdx],
+    [tripPath, deck, slides, safeActiveIdx],
   );
 
   // Smooth ticking CAD running cost
-  const targetCost = computeRunningTotal(safeActiveIdx, tier, crew, slides);
+  const targetCost = runningTotal(safeActiveIdx, tier, crew, slides);
   const [displayCost, setDisplayCost] = useState(targetCost);
   const costRef = useRef(targetCost);
 
@@ -181,68 +148,28 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [targetCost]);
 
-  // Smart staged preloading: never compete with the Cover hero on initial load.
-  // Once Cover settles, warm Slide 2's 8 collage tiles; as you step through slides,
-  // prefetch the current + next 2 slides' photos (incl. rain backups & stay heroes).
+  // Warm the photos for the slides just ahead, after the current one has had a head start.
   useEffect(() => {
-    const urls = new Set<string>();
-    const prefetch = (u: string) => {
-      if (!u || urls.has(u)) return;
-      urls.add(u);
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = u;
-    };
-
-    const delayMs = safeActiveIdx === 0 ? 320 : 80;
-    const timer = window.setTimeout(() => {
-      if (safeActiveIdx <= 1) {
-        deck.routeCities.forEach((rc) => {
-          const profile = deck.cityProfiles[rc.key];
-          const hero = profile?.highlights[profile.heroActivityIndex] ?? profile?.highlights[0];
-          if (hero) prefetch(resolveCrewImage(hero.image, crew));
+    const timer = window.setTimeout(
+      () => {
+        const ids = new Set<string>();
+        if (safeActiveIdx <= 1) deck.routeStops.forEach((s) => ids.add(s.highlights[s.hero].photo));
+        slides.slice(safeActiveIdx, safeActiveIdx + 3).forEach((s) => {
+          if (!s.cityKey) return;
+          const stop = deck.stopByKey[s.cityKey];
+          if (s.kind === 'city_stay') ids.add(stop.photo);
+          else stop.highlights.forEach((h) => ids.add(h.photo));
         });
-      }
-
-      const lookahead = [slides[safeActiveIdx], slides[safeActiveIdx + 1], slides[safeActiveIdx + 2]];
-      lookahead.forEach((s, offset) => {
-        if (!s?.cityKey) return;
-        const profile = deck.cityProfiles[s.cityKey];
-        if (!profile) return;
-        if (s.kind === 'city_stay') {
-          prefetch(assetUrl(profile.image));
-        } else if (s.kind === 'city_do') {
-          profile.highlights.forEach((h) => {
-            prefetch(resolveCrewImage(h.image, crew));
-            if (offset === 0 && h.rainBackup) {
-              prefetch(assetUrl(h.rainBackup.image));
-            }
-          });
-        }
-      });
-    }, delayMs);
-
-    return () => window.clearTimeout(timer);
-  }, [safeActiveIdx, slides, deck, crew]);
-
-  const prefetchAlternateCrew = useCallback(() => {
-    const nextCrew: CrewMode = crew === '4p' ? '5p_triple' : '4p';
-    if (activeSlide.kind === 'pitch') {
-      deck.routeCities.forEach((rc) => {
-        const profile = deck.cityProfiles[rc.key];
-        const hero = profile?.highlights[profile.heroActivityIndex] ?? profile?.highlights[0];
-        if (hero) {
+        ids.forEach((id) => {
           const img = new Image();
-          img.src = resolveCrewImage(hero.image, nextCrew);
-        }
-      });
-    } else if (activeSlide.cityKey && deck.cityProfiles[activeSlide.cityKey]) {
-      deck.cityProfiles[activeSlide.cityKey].highlights.forEach((h) => {
-        const img = new Image();
-        img.src = resolveCrewImage(h.image, nextCrew);
-      });
-    }
-  }, [crew, activeSlide, deck]);
+          img.decoding = 'async';
+          img.src = photoUrl(id);
+        });
+      },
+      safeActiveIdx === 0 ? 320 : 80,
+    );
+    return () => window.clearTimeout(timer);
+  }, [safeActiveIdx, slides, deck]);
 
   // Sync optional ambient Web Audio mood
   useEffect(() => {
@@ -309,15 +236,15 @@ export default function App() {
 
   // Keynote-style build stepping through activities within each stop
   const goNext = useCallback(() => {
-    if (activeSlide.kind === 'city_do' && activeSlide.cityKey && deck.cityProfiles[activeSlide.cityKey]) {
-      const count = deck.cityProfiles[activeSlide.cityKey].highlights.length;
+    if (activeSlide.kind === 'city_do' && activeSlide.cityKey && deck.stopByKey[activeSlide.cityKey]) {
+      const count = deck.stopByKey[activeSlide.cityKey].highlights.length;
       if (activeActivityIdx < count - 1) {
         setActiveActivityIdx((i) => i + 1);
         return;
       }
     }
     navigateTo(safeActiveIdx + 1, 0);
-  }, [safeActiveIdx, activeSlide.kind, activeSlide.cityKey, activeActivityIdx, deck.cityProfiles, navigateTo]);
+  }, [safeActiveIdx, activeSlide.kind, activeSlide.cityKey, activeActivityIdx, deck.stopByKey, navigateTo]);
 
   const goPrev = useCallback(() => {
     if (activeSlide.kind === 'city_do' && activeActivityIdx > 0) {
@@ -325,13 +252,13 @@ export default function App() {
       return;
     }
     const prevTarget = slides[safeActiveIdx - 1];
-    if (prevTarget?.kind === 'city_do' && prevTarget.cityKey && deck.cityProfiles[prevTarget.cityKey]) {
-      const lastAct = deck.cityProfiles[prevTarget.cityKey].highlights.length - 1;
+    if (prevTarget?.kind === 'city_do' && prevTarget.cityKey && deck.stopByKey[prevTarget.cityKey]) {
+      const lastAct = deck.stopByKey[prevTarget.cityKey].highlights.length - 1;
       navigateTo(safeActiveIdx - 1, lastAct);
     } else {
       navigateTo(safeActiveIdx - 1, 0);
     }
-  }, [safeActiveIdx, activeSlide.kind, activeActivityIdx, slides, deck.cityProfiles, navigateTo]);
+  }, [safeActiveIdx, activeSlide.kind, activeActivityIdx, slides, deck.stopByKey, navigateTo]);
 
   const jumpToSlideId = useCallback(
     (slideId: string, targetActivityIdx = 0) => {
@@ -344,14 +271,14 @@ export default function App() {
   const openPhotoLightbox = useCallback(
     (cityKey?: string, activityIdx?: number) => {
       const keyToFind = cityKey ?? activeSlide.cityKey;
-      if (keyToFind && deck.cityProfiles[keyToFind]) {
+      if (keyToFind && deck.stopByKey[keyToFind]) {
         const actToFind =
           activityIdx !== undefined
             ? activityIdx
             : activeSlide.kind === 'city_do'
               ? activeActivityIdx
-              : deck.cityProfiles[keyToFind].heroActivityIndex ?? 0;
-        const found = deck.allCrewPhotos.findIndex(
+              : deck.stopByKey[keyToFind].hero;
+        const found = deck.photos.findIndex(
           (p) => p.cityKey === keyToFind && p.activityIdx === actToFind,
         );
         setLightboxIdx(found >= 0 ? found : 0);
@@ -426,7 +353,7 @@ export default function App() {
 
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
-        switchPath(tripPath === 'china' ? 'indo_china' : 'china');
+        switchPath(TRIP_ORDER[(TRIP_ORDER.indexOf(tripPath) + 1) % TRIP_ORDER.length]);
       } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
         goNext();
@@ -437,19 +364,19 @@ export default function App() {
         e.key === 'ArrowDown' &&
         activeSlide.kind === 'city_do' &&
         activeSlide.cityKey &&
-        deck.cityProfiles[activeSlide.cityKey]
+        deck.stopByKey[activeSlide.cityKey]
       ) {
         e.preventDefault();
-        const count = deck.cityProfiles[activeSlide.cityKey].highlights.length;
+        const count = deck.stopByKey[activeSlide.cityKey].highlights.length;
         setActiveActivityIdx((i) => (i + 1) % count);
       } else if (
         e.key === 'ArrowUp' &&
         activeSlide.kind === 'city_do' &&
         activeSlide.cityKey &&
-        deck.cityProfiles[activeSlide.cityKey]
+        deck.stopByKey[activeSlide.cityKey]
       ) {
         e.preventDefault();
-        const count = deck.cityProfiles[activeSlide.cityKey].highlights.length;
+        const count = deck.stopByKey[activeSlide.cityKey].highlights.length;
         setActiveActivityIdx((i) => (i - 1 + count) % count);
       } else if (e.key === 'Home') {
         e.preventDefault();
@@ -476,7 +403,7 @@ export default function App() {
     switchPath,
     activeSlide.kind,
     activeSlide.cityKey,
-    deck.cityProfiles,
+    deck.stopByKey,
     slides.length,
     goNext,
     goPrev,
@@ -493,7 +420,6 @@ export default function App() {
         return (
           <CoverSlide
             deck={deck}
-            path={tripPath}
             onSelectPath={switchPath}
             onBegin={goNext}
           />
@@ -502,7 +428,6 @@ export default function App() {
         return (
           <PitchSlide
             deck={deck}
-            crew={crew}
             onOpenPhoto={(cityKey, actIdx) => openPhotoLightbox(cityKey, actIdx)}
           />
         );
@@ -520,11 +445,11 @@ export default function App() {
         );
       case 'city_do':
       case 'city_stay':
-        return slide.cityKey && deck.cityProfiles[slide.cityKey] ? (
+        return slide.cityKey && deck.stopByKey[slide.cityKey] ? (
           <CitySlide
             path={tripPath}
-            routeCities={deck.routeCities}
-            city={deck.cityProfiles[slide.cityKey]}
+            stops={deck.routeStops}
+            stop={deck.stopByKey[slide.cityKey]}
             mode={slide.kind === 'city_do' ? 'do' : 'stay'}
             prevMode={isActive ? (cityMorph?.prevMode ?? null) : null}
             morphDirection={cityMorph?.dir ?? 1}
@@ -534,6 +459,7 @@ export default function App() {
             onExpandPhoto={(cityKey, actIdx) => openPhotoLightbox(cityKey, actIdx)}
             tier={tier}
             crew={crew}
+            cardCount={deck.dietaryCards.length}
             onOpenKosher={() => setModal('kosher')}
           />
         ) : null;
@@ -571,7 +497,7 @@ export default function App() {
 
   const progressPct = (safeActiveIdx / (slides.length - 1)) * 100;
   const crewLabel = crew === '4p' ? '4p' : crew === '5p_triple' ? '5p (+Ben)' : '5p (+Ben · 3rm)';
-  const activeCountry = activeSlide.cityKey ? deck.cityProfiles[activeSlide.cityKey]?.country : undefined;
+  const activeCountry = activeSlide.cityKey ? deck.stopByKey[activeSlide.cityKey]?.country : undefined;
 
   return (
     <div
@@ -589,7 +515,7 @@ export default function App() {
         }
       }}
     >
-      {/* Top Single-Line Editorial Navigation Bar with Live Two-Path Switcher */}
+      {/* Top Single-Line Editorial Navigation Bar with trip switcher */}
       <header className="top-bar">
         <div className="top-bar-left">
           <button type="button" className="brand-wordmark" onClick={() => navigateTo(0)}>
@@ -600,26 +526,20 @@ export default function App() {
             className="path-switcher"
             role="tablist"
             aria-label="Trip itinerary path"
-            title="Switch itinerary path (R)"
+            title="Switch trip (R)"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tripPath === 'indo_china'}
-              className={`path-switch-opt ${tripPath === 'indo_china' ? 'active' : ''}`}
-              onClick={() => switchPath('indo_china')}
-            >
-              Indo + China
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tripPath === 'china'}
-              className={`path-switch-opt ${tripPath === 'china' ? 'active' : ''}`}
-              onClick={() => switchPath('china')}
-            >
-              China Only
-            </button>
+            {TRIP_ORDER.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={p === tripPath}
+                className={`path-switch-opt ${p === tripPath ? 'active' : ''}`}
+                onClick={() => switchPath(p)}
+              >
+                {DECKS[p].switchLabel}
+              </button>
+            ))}
           </div>
 
           <span className="top-bar-sep" aria-hidden="true">
@@ -635,7 +555,7 @@ export default function App() {
             type="button"
             className="nav-action-btn"
             onClick={() => openPhotoLightbox()}
-            title={`All ${deck.allCrewPhotos.length} trip photos (P)`}
+            title={`All ${deck.photos.length} trip photos (P)`}
           >
             <Camera size={15} />
             <span>Photos</span>
@@ -662,7 +582,7 @@ export default function App() {
             type="button"
             className="nav-action-btn"
             onClick={() => setModal('kosher')}
-            title={tripPath === 'indo_china' ? 'Bahasa & Mandarin dietary cards (K)' : 'Mandarin dietary card (K)'}
+            title="Dietary cards to show restaurants (K)"
           >
             <Utensils size={15} />
             <span>Dietary card</span>
@@ -725,7 +645,7 @@ export default function App() {
           </button>
         </div>
 
-        {/* Interactive 28-Slide Grouped Journey Spine */}
+        {/* Slide timeline */}
         <div className="journey-rail-wrap" role="navigation" aria-label="Slide timeline">
           <div className="journey-rail-track">
             <div className="journey-rail-fill" style={{ width: `${progressPct}%` }} />
@@ -735,12 +655,12 @@ export default function App() {
               const isCurrent = idx === safeActiveIdx;
               const isPast = idx < safeActiveIdx;
               const isPrimaryCity = s.kind === 'city_do';
-              const isIndoStop = s.cityKey ? deck.cityProfiles[s.cityKey]?.country === 'indonesia' : false;
+              const country = s.cityKey ? deck.stopByKey[s.cityKey].country : undefined;
               return (
                 <button
                   key={`${tripPath}-${s.id}`}
                   type="button"
-                  className={`rail-node ${isCurrent ? 'current' : ''} ${isPast ? 'past' : ''} ${isPrimaryCity ? 'is-city' : ''} ${s.isCompanion ? 'is-companion' : ''} ${isIndoStop ? 'is-indo' : ''}`}
+                  className={`rail-node ${isCurrent ? 'current' : ''} ${isPast ? 'past' : ''} ${isPrimaryCity ? 'is-city' : ''} ${s.isCompanion ? 'is-companion' : ''} ${country ? `c-${country}` : ''}`}
                   onClick={(e) => {
                     e.currentTarget.blur();
                     navigateTo(idx);
@@ -771,8 +691,6 @@ export default function App() {
             type="button"
             className="dock-control-btn crew-btn"
             onClick={cycleCrew}
-            onMouseEnter={prefetchAlternateCrew}
-            onFocus={prefetchAlternateCrew}
             title="Press G to cycle 4p, 5p Triple, and 5p 3 Rooms"
           >
             {crewLabel}
@@ -790,8 +708,8 @@ export default function App() {
       {showHotkeys && (
         <div className="hotkey-sheet" onClick={() => setShowHotkeys(false)}>
           <span>Left / Right / Space: Slides &amp; activities</span>
-          <span>R: Switch China / Indo + China</span>
-          <span>P: {deck.allCrewPhotos.length} trip photos</span>
+          <span>R: Next trip</span>
+          <span>P: {deck.photos.length} trip photos</span>
           <span>O: Slide overview</span>
           <span>T: Switch tier</span>
           <span>G: Crew size</span>
@@ -803,9 +721,8 @@ export default function App() {
 
       {/* Modals & Overview Drawer */}
       {modal === 'photos' && (
-        <CrewPhotoLightbox
-          photos={deck.allCrewPhotos}
-          crew={crew}
+        <PhotoLightbox
+          photos={deck.photos}
           photoIdx={lightboxIdx}
           onChangeIdx={setLightboxIdx}
           onJumpToActivity={(slideId, actIdx) => {
@@ -818,17 +735,16 @@ export default function App() {
       {modal === 'overview' && (
         <SlideOverviewDrawer
           deck={deck}
-          crew={crew}
           activeIdx={safeActiveIdx}
           onSelectSlide={(idx) => navigateTo(idx, 0)}
           onClose={() => setModal('none')}
         />
       )}
-      {modal === 'flights' && <FlightsProofModal path={tripPath} onClose={() => setModal('none')} />}
+      {modal === 'flights' && <FlightsProofModal deck={deck} onClose={() => setModal('none')} />}
       {modal === 'kosher' && (
         <KosherCardModal
-          path={tripPath}
-          defaultLang={activeCountry === 'indonesia' ? 'id' : tripPath === 'indo_china' && activeSlide.kind === 'kosher' ? 'id' : 'zh'}
+          langs={deck.dietaryCards}
+          country={activeCountry}
           onClose={() => setModal('none')}
         />
       )}

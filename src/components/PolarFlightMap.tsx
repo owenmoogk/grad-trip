@@ -1,127 +1,102 @@
 import React, { useMemo } from 'react';
 import { geoGraticule, geoNaturalEarth1, geoPath } from 'd3-geo';
-import type { GeoPermissibleObjects } from 'd3-geo';
+import { COUNTRY_COLOR } from '../data/buildDeck';
 import { WORLD_LAND_GEO } from '../data/mapGeometries';
-import { TripPath } from '../data/slidesData';
+import type { Country, Deck, TripPath } from '../data/types';
 
-const YYZ: [number, number] = [-79.63, 43.68];
-const PEK: [number, number] = [116.41, 39.9];
-const HKG: [number, number] = [114.17, 22.32];
-const DPS: [number, number] = [115.17, -8.75];
+const AIRPORTS = {
+  YYZ: { at: [-79.63, 43.68], label: 'Toronto' },
+  PEK: { at: [116.41, 39.9], label: 'Beijing' },
+  HKG: { at: [114.17, 22.32], label: 'Hong Kong' },
+  DPS: { at: [115.17, -8.75], label: 'Bali' },
+  HAN: { at: [105.8, 21.2], label: 'Hanoi' },
+  BKK: { at: [100.75, 13.7], label: 'Bangkok' },
+} as const;
+type Code = keyof typeof AIRPORTS;
 
-const CHINA_HIGHLIGHT_IDS = new Set(['156', '344', '446', '158']);
-const INDO_HIGHLIGHT_IDS = new Set(['360']);
-const CANADA_HIGHLIGHT_IDS = new Set(['124']);
+/** Labels sit left of the dot unless listed here. */
+const RIGHT_LABELS: Code[] = ['DPS'];
 
-/**
- * Clean Pacific-centered Natural Earth great-circle aviation corridor map (d3-geo + Natural Earth 50m).
- * Renders true spherical geodesic arcs over the Arctic/Pacific with zero horizon clipping artifacts.
- */
-export const PolarFlightMap: React.FC<{ path: TripPath }> = ({ path }) => {
+const FLIGHT_PLAN: Record<
+  TripPath,
+  { out: Code[]; bridge: Code[]; home: Code[]; labels: Code[]; countries: Country[] }
+> = {
+  china: { out: ['YYZ', 'PEK'], bridge: [], home: ['HKG', 'YYZ'], labels: ['YYZ', 'PEK', 'HKG'], countries: ['china'] },
+  indo_china: {
+    out: ['YYZ', 'HKG', 'DPS'],
+    bridge: ['DPS', 'PEK'],
+    home: ['HKG', 'YYZ'],
+    labels: ['YYZ', 'PEK', 'HKG', 'DPS'],
+    countries: ['china', 'indonesia'],
+  },
+  se_asia: {
+    out: ['YYZ', 'HKG', 'HAN'],
+    bridge: ['HAN', 'BKK', 'DPS'],
+    home: ['DPS', 'HKG', 'YYZ'],
+    labels: ['YYZ', 'HAN', 'BKK', 'DPS'],
+    countries: ['vietnam', 'thailand', 'indonesia'],
+  },
+};
+
+/** ISO numeric codes used by the Natural Earth features */
+const LAND_IDS: Record<Country, string[]> = {
+  china: ['156', '344', '446', '158'],
+  indonesia: ['360'],
+  vietnam: ['704'],
+  thailand: ['764'],
+};
+const CANADA_ID = '124';
+
+export const PolarFlightMap: React.FC<{ deck: Deck }> = ({ deck }) => {
   const W = 540;
   const H = 268;
-  const isIndo = path === 'indo_china';
+  const plan = FLIGHT_PLAN[deck.path];
 
-  const {
-    graticuleD,
-    baseLandD,
-    chinaD,
-    indoD,
-    canadaD,
-    outboundD,
-    bridgeD,
-    returnD,
-    pts,
-  } = useMemo(() => {
-    const bounds: GeoPermissibleObjects = isIndo
-      ? {
-          type: 'MultiPoint',
-          coordinates: [
-            [70, -18],
-            [115, 77],
-            [-64, 54],
-            [-125, -16],
-          ],
-        }
-      : {
-          type: 'MultiPoint',
-          coordinates: [
-            [72, 12],
-            [115, 78],
-            [-64, 54],
-            [-125, 16],
-          ],
-        };
-
+  const map = useMemo(() => {
+    const south = plan.countries.includes('indonesia') ? -17 : 14;
     const projection = geoNaturalEarth1()
       .rotate([-165, 0])
-      .fitExtent(
-        [
-          [14, 12],
-          [W - 14, H - 12],
-        ],
-        bounds,
-      );
+      .fitExtent([[14, 12], [W - 14, H - 12]], {
+        type: 'MultiPoint',
+        coordinates: [[70, south], [115, 77], [-64, 54], [-125, south]],
+      });
+    const draw = geoPath(projection);
 
-    const pathGen = geoPath(projection);
-    const grat = geoGraticule().step([30, 30])();
-
-    const baseFeatures = WORLD_LAND_GEO.features.filter((f) => {
-      const id = String(f.properties?.id ?? '');
-      if (CHINA_HIGHLIGHT_IDS.has(id) || CANADA_HIGHLIGHT_IDS.has(id)) return false;
-      if (isIndo && INDO_HIGHLIGHT_IDS.has(id)) return false;
-      return true;
-    });
-
-    const chinaFeatures = WORLD_LAND_GEO.features.filter((f) =>
-      CHINA_HIGHLIGHT_IDS.has(String(f.properties?.id ?? '')),
-    );
-    const indoFeatures = isIndo
-      ? WORLD_LAND_GEO.features.filter((f) =>
-          INDO_HIGHLIGHT_IDS.has(String(f.properties?.id ?? '')),
-        )
-      : [];
-    const canadaFeatures = WORLD_LAND_GEO.features.filter((f) =>
-      CANADA_HIGHLIGHT_IDS.has(String(f.properties?.id ?? '')),
-    );
-
-    const geodesic = (a: [number, number], b: [number, number]) =>
-      pathGen({ type: 'LineString', coordinates: [a, b] }) ?? '';
-
-    const projPt = (c: [number, number]) => {
-      const p = projection(c);
-      return { x: p ? p[0] : 0, y: p ? p[1] : 0 };
+    const highlighted = plan.countries.flatMap((c) => LAND_IDS[c]);
+    const land = (keep: (id: string) => boolean) =>
+      draw({
+        type: 'FeatureCollection',
+        features: WORLD_LAND_GEO.features.filter((f) => keep(String(f.properties?.id ?? ''))),
+      }) ?? '';
+    const project = (code: Code): [number, number] => {
+      const [lon, lat] = AIRPORTS[code].at;
+      return projection([lon, lat]) ?? [0, 0];
     };
-
-    const pYyz = projPt(YYZ);
-    const pPek = projPt(PEK);
-    const pHkg = projPt(HKG);
-    const pDps = projPt(DPS);
-
-    // Gentle eastward curve for MU 890 (DPS -> PKX) so it separates cleanly from HKG -> DPS
-    const bridgeCurve = isIndo
-      ? `M ${pDps.x.toFixed(1)} ${pDps.y.toFixed(1)} Q ${((pDps.x + pPek.x) * 0.5 + 26).toFixed(1)} ${((pDps.y + pPek.y) * 0.5 + 4).toFixed(1)} ${pPek.x.toFixed(1)} ${pPek.y.toFixed(1)}`
-      : '';
+    const greatCircle = (codes: Code[]) =>
+      draw({ type: 'LineString', coordinates: codes.map((c) => [...AIRPORTS[c].at]) }) ?? '';
+    // Hops inside Asia run nearly on top of the long-haul lines, so bow them out a little.
+    const bowed = (codes: Code[]) =>
+      codes
+        .slice(1)
+        .map((to, i) => {
+          const [ax, ay] = project(codes[i]);
+          const [bx, by] = project(to);
+          const side = deck.path === 'se_asia' ? -8 : 26;
+          return `M ${ax} ${ay} Q ${(ax + bx) / 2 + side} ${(ay + by) / 2 + 4} ${bx} ${by}`;
+        })
+        .join(' ');
 
     return {
-      graticuleD: pathGen(grat) ?? '',
-      baseLandD: pathGen({ type: 'FeatureCollection', features: baseFeatures }) ?? '',
-      chinaD: pathGen({ type: 'FeatureCollection', features: chinaFeatures }) ?? '',
-      indoD: indoFeatures.length
-        ? pathGen({ type: 'FeatureCollection', features: indoFeatures }) ?? ''
-        : '',
-      canadaD: pathGen({ type: 'FeatureCollection', features: canadaFeatures }) ?? '',
-      outboundD: isIndo ? `${geodesic(YYZ, HKG)} ${geodesic(HKG, DPS)}` : geodesic(YYZ, PEK),
-      bridgeD: bridgeCurve,
-      returnD: geodesic(HKG, YYZ),
-      pts: {
-        yyz: pYyz,
-        pek: pPek,
-        hkg: pHkg,
-        dps: pDps,
-      },
+      graticule: draw(geoGraticule().step([30, 30])()) ?? '',
+      base: land((id) => id !== CANADA_ID && !highlighted.includes(id)),
+      canada: land((id) => id === CANADA_ID),
+      countries: plan.countries.map((c) => ({ c, d: land((id) => LAND_IDS[c].includes(id)) })),
+      out: greatCircle(plan.out),
+      bridge: bowed(plan.bridge),
+      home: greatCircle(plan.home),
+      airports: plan.labels.map((code) => ({ code, at: project(code) })),
     };
-  }, [isIndo]);
+  }, [plan, deck.path]);
 
   return (
     <div className="polar-flight-wrap">
@@ -129,15 +104,11 @@ export const PolarFlightMap: React.FC<{ path: TripPath }> = ({ path }) => {
         viewBox={`0 0 ${W} ${H}`}
         className="polar-flight-svg"
         role="img"
-        aria-label={
-          isIndo
-            ? 'Transpacific open-jaw flight corridors connecting Toronto, Bali, Beijing, and Hong Kong'
-            : 'Open-jaw transpolar flight paths between Toronto, Beijing, and Hong Kong'
-        }
+        aria-label={deck.flightLegend.map((l) => l.text).join('. ')}
       >
         <defs>
           <clipPath id="polar-clip">
-            <rect x="0" y="0" width={W} height={H} rx="10" />
+            <rect width={W} height={H} rx="10" />
           </clipPath>
           <linearGradient id="polar-ocean-grad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#0A131D" />
@@ -146,139 +117,73 @@ export const PolarFlightMap: React.FC<{ path: TripPath }> = ({ path }) => {
         </defs>
 
         <g clipPath="url(#polar-clip)">
-          <rect x="0" y="0" width={W} height={H} fill="url(#polar-ocean-grad)" />
-
-          {/* Subtle spherical lat/lon graticule */}
-          <path d={graticuleD} fill="none" stroke="rgba(245, 246, 243, 0.055)" strokeWidth="0.7" />
-
-          {/* Base world landmasses (50m Natural Earth) */}
-          <path d={baseLandD} fill="#14212E" stroke="rgba(245, 246, 243, 0.12)" strokeWidth="0.6" />
-
-          {/* Highlighted Origin (Canada), Destination (China), & Week 1 (Indonesia) */}
-          <path d={canadaD} fill="#1B2E40" stroke="rgba(245, 246, 243, 0.22)" strokeWidth="0.7" />
-          <path d={chinaD} fill="#1E3448" stroke="rgba(245, 246, 243, 0.30)" strokeWidth="0.8" />
-          {isIndo && indoD && (
-            <path d={indoD} fill="#183A3B" stroke="rgba(94, 212, 198, 0.52)" strokeWidth="0.85" />
-          )}
-
-          {/* Subtle ocean label */}
-          <text
-            x={W * 0.52}
-            y={isIndo ? H * 0.72 : H * 0.78}
-            textAnchor="middle"
-            className="map-sea-label"
-          >
+          <rect width={W} height={H} fill="url(#polar-ocean-grad)" />
+          <path d={map.graticule} fill="none" stroke="rgba(245, 246, 243, 0.055)" strokeWidth="0.7" />
+          <path d={map.base} fill="#14212E" stroke="rgba(245, 246, 243, 0.12)" strokeWidth="0.6" />
+          <path d={map.canada} fill="#1B2E40" stroke="rgba(245, 246, 243, 0.22)" strokeWidth="0.7" />
+          {map.countries.map(({ c, d }) => (
+            <path
+              key={c}
+              d={d}
+              fill={COUNTRY_COLOR[c]}
+              fillOpacity="0.22"
+              stroke={COUNTRY_COLOR[c]}
+              strokeOpacity="0.55"
+              strokeWidth="0.8"
+            />
+          ))}
+          <text x={W * 0.52} y={H * 0.76} textAnchor="middle" className="map-sea-label">
             Pacific Ocean
           </text>
 
-          {/* Outbound great-circle corridor */}
-          <path
-            d={outboundD}
-            fill="none"
-            stroke="#5ED4C6"
-            strokeWidth="2.1"
-            strokeDasharray="5 4"
-            strokeLinecap="round"
-            pathLength={100}
-            className="flight-arc-draw"
-          />
-
-          {/* Overnight MU 890 Bali -> Beijing nonstop bridge */}
-          {isIndo && bridgeD && (
+          <g fill="none" strokeLinecap="round">
+            <path d={map.home} stroke="#E85A47" strokeWidth="2.5" pathLength={100} className="flight-arc-draw delay" />
             <path
-              d={bridgeD}
-              fill="none"
-              stroke="#E5B354"
-              strokeWidth="2.3"
-              strokeDasharray="4 3"
-              strokeLinecap="round"
+              d={map.out}
+              stroke="#5ED4C6"
+              strokeWidth="2.1"
+              strokeDasharray="5 4"
               pathLength={100}
-              className="flight-arc-draw delay"
+              className="flight-arc-draw"
             />
-          )}
-
-          {/* Nonstop return corridor HKG -> YYZ */}
-          <path
-            d={returnD}
-            fill="none"
-            stroke="#E85A47"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            pathLength={100}
-            className="flight-arc-draw delay"
-          />
-
-          {/* Airport markers + haloed crisp labels */}
-          <g>
-            <circle cx={pts.yyz.x} cy={pts.yyz.y} r="4.8" fill="#F5F6F3" stroke="#0A131D" strokeWidth="1.8" />
-            <text
-              x={pts.yyz.x - 9}
-              y={pts.yyz.y + 4}
-              textAnchor="end"
-              className="polar-city-label map-halo"
-            >
-              Toronto (YYZ)
-            </text>
-
-            <circle
-              cx={pts.pek.x}
-              cy={pts.pek.y}
-              r="4.8"
-              fill={isIndo ? '#E5B354' : '#5ED4C6'}
-              stroke="#0A131D"
-              strokeWidth="1.8"
-            />
-            <text
-              x={pts.pek.x - 9}
-              y={pts.pek.y + 2}
-              textAnchor="end"
-              className="polar-city-label map-halo"
-            >
-              {isIndo ? 'Beijing (PKX)' : 'Beijing (PEK)'}
-            </text>
-
-            <circle cx={pts.hkg.x} cy={pts.hkg.y} r="5.2" fill="#E85A47" stroke="#0A131D" strokeWidth="1.8" />
-            <text
-              x={pts.hkg.x - 9}
-              y={pts.hkg.y + 4}
-              textAnchor="end"
-              className="polar-city-label accent map-halo"
-            >
-              Hong Kong (HKG)
-            </text>
-
-            {isIndo && (
-              <>
-                <circle cx={pts.dps.x} cy={pts.dps.y} r="5.2" fill="#5ED4C6" stroke="#0A131D" strokeWidth="1.8" />
-                <text
-                  x={pts.dps.x + 9}
-                  y={pts.dps.y + 4}
-                  textAnchor="start"
-                  className="polar-city-label map-halo"
-                >
-                  Bali (DPS)
-                </text>
-              </>
+            {map.bridge && (
+              <path
+                d={map.bridge}
+                stroke="#E5B354"
+                strokeWidth="2.3"
+                strokeDasharray="4 3"
+                pathLength={100}
+                className="flight-arc-draw delay"
+              />
             )}
           </g>
+
+          {map.airports.map(({ code, at: [x, y] }) => {
+            const right = RIGHT_LABELS.includes(code);
+            return (
+              <g key={code}>
+                <circle cx={x} cy={y} r="4.8" fill="#F5F6F3" stroke="#0A131D" strokeWidth="1.8" />
+                <text
+                  x={x + (right ? 9 : -9)}
+                  y={y + 4}
+                  textAnchor={right ? 'start' : 'end'}
+                  className="polar-city-label map-halo"
+                >
+                  {AIRPORTS[code].label}
+                </text>
+              </g>
+            );
+          })}
         </g>
       </svg>
 
       <div className="polar-legend">
-        <span>
-          <i className="leg-swatch out" />
-          {isIndo ? 'Outbound Fri May 7: YYZ -> HKG -> Bali (DPS)' : 'Outbound Fri May 7: YYZ to PEK (1 stop)'}
-        </span>
-        {isIndo && (
-          <span>
-            <i className="leg-swatch bridge" />
-            Sun May 16: MU 890 Overnight Nonstop DPS -&gt; PKX (7h 50m)
+        {deck.flightLegend.map((l) => (
+          <span key={l.text}>
+            <i className={`leg-swatch ${l.swatch}`} />
+            {l.text}
           </span>
-        )}
-        <span>
-          <i className="leg-swatch ret" />
-          Return Fri May 28: HKG to YYZ (15h nonstop on Cathay)
-        </span>
+        ))}
       </div>
     </div>
   );

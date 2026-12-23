@@ -6,17 +6,15 @@ import {
   AlertTriangle,
   CheckCircle2,
 } from 'lucide-react';
-import {
-  CrewMode,
-  Tier,
-  computeRunningTotal,
-  formatCAD,
-} from '../data/slidesData';
-import { PathDeckData } from '../data/pathDecks';
+import { crewFactor, formatCAD, runningTotal } from '../data/format';
+import type { CrewMode, Deck, Tier } from '../data/types';
 
-/* ==================== SLIDE 22: KOSHER & DINING PLAYBOOK ==================== */
+const BUDGET_CAP = 7000;
+const TRIP_NIGHTS = 20;
+
+/* ==================== KOSHER & DINING PLAYBOOK ==================== */
 export const KosherSlide: React.FC<{
-  deck: PathDeckData;
+  deck: Deck;
   onOpenKosher: () => void;
 }> = ({ deck, onOpenKosher }) => (
   <article className="slide-canvas editorial-pad centered-flow theme-dark">
@@ -30,12 +28,10 @@ export const KosherSlide: React.FC<{
         <h2 className="col-title">Five ingredients to watch</h2>
         <div className="airy-list">
           {deck.kosherPitfalls.map((p) => (
-            <div key={p.term} className="airy-list-row">
+            <div key={`${p.term} ${p.local}`} className="airy-list-row">
               <div className="pitfall-inline-head">
                 <strong>{p.term}</strong>
-                <span className="zh-tag" lang="zh-Hans">
-                  {p.zh}
-                </span>
+                <span className="zh-tag">{p.local}</span>
               </div>
               <span className="airy-list-sub">{p.fix}</span>
             </div>
@@ -45,15 +41,14 @@ export const KosherSlide: React.FC<{
 
       <section className="stagger-3">
         <div className="tint-panel spacious-panel">
-          <h2>{deck.kosherChabadHeading}</h2>
+          <h2>Kosher and pork-free anchors</h2>
           <div className="chabad-anchor-list">
-            {deck.chabadAnchors.map((c) => (
+            {deck.kosherAnchors.map((c) => (
               <div key={c.city} className="chabad-anchor-row">
                 <div className="chabad-anchor-info">
                   <strong>{c.city}</strong>
                   <span>{c.spot}</span>
                 </div>
-                <span className="chabad-anchor-price tabular">{c.price}</span>
               </div>
             ))}
           </div>
@@ -61,7 +56,7 @@ export const KosherSlide: React.FC<{
           <p className="kosher-card-blurb">{deck.kosherBlurb}</p>
 
           <button type="button" className="primary-btn" onClick={onOpenKosher}>
-            {deck.kosherCtaLabel} <ArrowUpRight size={16} />
+            {deck.dietaryCards.length > 1 ? 'Open the dietary cards (K)' : 'Open the dietary card (K)'} <ArrowUpRight size={16} />
           </button>
         </div>
       </section>
@@ -69,9 +64,9 @@ export const KosherSlide: React.FC<{
   </article>
 );
 
-/* ==================== SLIDE 23: INTERACTIVE MASTER BUDGET ==================== */
+/* ==================== INTERACTIVE MASTER BUDGET ==================== */
 export const BudgetSlide: React.FC<{
-  deck: PathDeckData;
+  deck: Deck;
   tier: Tier;
   crew: CrewMode;
   onTierChange: (t: Tier) => void;
@@ -91,31 +86,23 @@ export const BudgetSlide: React.FC<{
     .filter((c) => activeCuts.includes(c.id))
     .reduce((sum, c) => sum + c.save, 0);
 
-  const rows = deck.budgetRows.map((r) => {
-    let val = tier === 'goBig' ? r.big : r.comf;
-    if (r.isLodging) {
-      if (crew === '5p_triple') val = Math.round(val * 0.921);
-      else if (crew === '5p_3rooms') val = Math.round(val * 1.2);
-    }
-    if (r.isShared && crew !== '4p') {
-      val = Math.round(val * 0.86);
-    }
-    return { ...r, val };
-  });
+  const rows = deck.budgetRows.map((r) => ({
+    ...r,
+    val: Math.round((tier === 'goBig' ? r.big : r.comf) * crewFactor(r.kind, crew)),
+  }));
 
   const grossTotal = rows.reduce((sum, r) => sum + r.val, 0);
-  const netTotal = Math.max(3800, grossTotal - cutSavings);
-  const flightSpend =
-    deck.path === 'indo_china' ? rows[0].val + (rows[1]?.val ?? 0) : rows[0].val;
-  const groundPerDay = Math.round((netTotal - flightSpend) / 20);
-  const barScale = Math.min(100, (netTotal / 7000) * 100);
+  const netTotal = grossTotal - cutSavings;
+  const flightSpend = rows.find((r) => r.kind === 'flight')?.val ?? 0;
+  const groundPerDay = Math.round((netTotal - flightSpend) / TRIP_NIGHTS);
+  const barScale = Math.min(100, (netTotal / BUDGET_CAP) * 100);
 
   return (
     <article className="slide-canvas editorial-pad centered-flow theme-dark">
       <header className="slide-header compact-head budget-slide-head stagger-1">
         <div>
           <h1 className="slide-h1">Comfortable vs. Smart Go Big</h1>
-          <p className="slide-subtitle">{deck.budgetSubtitle}</p>
+          <p className="slide-subtitle">Per person in Canadian dollars. Fares and prices are planning estimates, so leave some room.</p>
         </div>
 
         <div className="budget-toggles">
@@ -173,9 +160,9 @@ export const BudgetSlide: React.FC<{
               </div>
             </div>
             <div className="budget-cap-note tabular">
-              {netTotal <= 7000
-                ? `${formatCAD(7000 - netTotal)} under CA$7k cap`
-                : `${formatCAD(netTotal - 7000)} over cap`}
+              {netTotal <= BUDGET_CAP
+                ? `${formatCAD(BUDGET_CAP - netTotal)} under CA$7k cap`
+                : `${formatCAD(netTotal - BUDGET_CAP)} over cap`}
             </div>
           </div>
 
@@ -192,7 +179,7 @@ export const BudgetSlide: React.FC<{
             </div>
           </div>
 
-          <div className={`budget-clean-list ${rows.length > 8 ? 'dense-budget-list' : ''}`}>
+          <div className="budget-clean-list">
             {rows.map((r) => (
               <div key={r.label} className="budget-clean-row">
                 <span className="budget-clean-left">
@@ -207,7 +194,7 @@ export const BudgetSlide: React.FC<{
 
         <aside className="stagger-3">
           <div className="tint-panel spacious-panel">
-            <h2>{deck.budgetTrimHeading}</h2>
+            <h2>Ways to spend less</h2>
             <div className="cuts-stack">
               {deck.cutLevers.map((c) => {
                 const checked = activeCuts.includes(c.id);
@@ -231,21 +218,21 @@ export const BudgetSlide: React.FC<{
   );
 };
 
-/* ==================== SLIDE 24: MAY 2027 CLIMATE & HOLIDAY DODGE ==================== */
-export const WeatherSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
-  const [hoveredCity, setHoveredCity] = useState(1);
+/* ==================== MAY 2027 CLIMATE & HOLIDAY DODGE ==================== */
+export const WeatherSlide: React.FC<{ deck: Deck }> = ({ deck }) => {
+  const [hoveredCity, setHoveredCity] = useState(0);
 
   useEffect(() => {
-    setHoveredCity(deck.path === 'indo_china' ? 1 : 3);
+    setHoveredCity(0);
   }, [deck.path]);
 
-  const safeIdx = Math.min(hoveredCity, deck.weatherCities.length - 1);
-  const activeW = deck.weatherCities[safeIdx];
+  const stops = deck.routeStops;
+  const safeIdx = Math.min(hoveredCity, stops.length - 1);
+  const active = stops[safeIdx];
 
-  const getTempY = (high: number) => {
-    const clamped = Math.max(20, Math.min(32, high));
-    return 86 - ((clamped - 20) / 12) * 44;
-  };
+  const colWidth = 792 / stops.length;
+  const colX = (i: number) => 24 + colWidth * (i + 0.5);
+  const getTempY = (high: number) => 86 - ((Math.max(20, Math.min(36, high)) - 20) / 16) * 44;
 
   return (
     <article className="slide-canvas editorial-pad centered-flow theme-dark">
@@ -269,7 +256,7 @@ export const WeatherSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
             viewBox="0 0 840 245"
             className="weather-chart-svg"
             role="img"
-            aria-label="May average temperatures and rainfall across all 8 stops"
+            aria-label="May average temperatures and rainfall at every stop"
           >
             {[42, 92, 146, 202].map((y) => (
               <line
@@ -283,13 +270,13 @@ export const WeatherSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
               />
             ))}
 
-            {deck.weatherCities.map((w, i) => {
-              const cx = 64 + i * 102;
-              const barH = (w.rain / 340) * 86;
+            {stops.map(({ key, weather: w }, i) => {
+              const cx = colX(i);
+              const barH = (w.rain / 340) * 84;
               const isHover = i === safeIdx;
               return (
                 <g
-                  key={w.city}
+                  key={key}
                   className="weather-col-hit"
                   onMouseEnter={() => setHoveredCity(i)}
                   onClick={() => setHoveredCity(i)}
@@ -324,7 +311,7 @@ export const WeatherSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
                     textAnchor="middle"
                     className={`chart-city-lbl ${isHover ? 'active' : ''}`}
                   >
-                    {w.city}
+                    {w.label}
                   </text>
                 </g>
               );
@@ -334,17 +321,15 @@ export const WeatherSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
               fill="none"
               stroke="#E85A47"
               strokeWidth="2.8"
-              points={deck.weatherCities
-                .map((w, i) => `${64 + i * 102},${getTempY(w.high)}`)
-                .join(' ')}
+              points={stops.map((s, i) => `${colX(i)},${getTempY(s.weather.high)}`).join(' ')}
             />
 
-            {deck.weatherCities.map((w, i) => {
-              const cx = 64 + i * 102;
+            {stops.map(({ key, weather: w }, i) => {
+              const cx = colX(i);
               const cy = getTempY(w.high);
               const isHover = i === safeIdx;
               return (
-                <g key={`pt-${w.city}`} onMouseEnter={() => setHoveredCity(i)}>
+                <g key={`pt-${key}`} onMouseEnter={() => setHoveredCity(i)}>
                   <circle
                     cx={cx}
                     cy={cy}
@@ -369,18 +354,18 @@ export const WeatherSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
 
         <div className="weather-active-note large-note">
           <strong className="tabular">
-            {activeW.city} ({activeW.dates}) · {activeW.low}C to {activeW.high}C · ~{activeW.days}{' '}
-            rain days/mo
+            {active.name} ({active.dates}) · {active.weather.low}C to {active.weather.high}C · rain on about{' '}
+            {active.weather.days} days of the month
           </strong>
-          <span>{activeW.note}</span>
+          <span>{active.weather.note}</span>
         </div>
       </div>
     </article>
   );
 };
 
-/* ==================== SLIDE 25: ADVANCE BOOKING CLOCK & CLOSURE AUDIT ==================== */
-export const BookingClockSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
+/* ==================== ADVANCE BOOKING CLOCK & CLOSURE AUDIT ==================== */
+export const BookingClockSlide: React.FC<{ deck: Deck }> = ({ deck }) => (
   <article className="slide-canvas editorial-pad centered-flow theme-dark">
     <header className="slide-header compact-head stagger-1">
       <h1 className="slide-h1">{deck.clockH1}</h1>
@@ -402,9 +387,9 @@ export const BookingClockSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) =>
 
       <section className="stagger-3">
         <div className="tint-panel spacious-panel">
-          <h2>{deck.clockRightHeading}</h2>
+          <h2>Dates to double-check</h2>
           <div className="audit-airy-list">
-            {deck.closureAudit.map((item) => (
+            {deck.dateChecks.map((item) => (
               <div key={item.site} className="audit-airy-row">
                 <div className="audit-airy-left">
                   <Check size={17} className="jade-icon" />
@@ -423,8 +408,8 @@ export const BookingClockSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) =>
   </article>
 );
 
-/* ==================== SLIDE 26: SURVIVAL KIT ==================== */
-export const DigitalKitSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
+/* ==================== SURVIVAL KIT ==================== */
+export const DigitalKitSlide: React.FC<{ deck: Deck }> = ({ deck }) => (
   <article className="slide-canvas editorial-pad centered-flow theme-dark">
     <header className="slide-header spacious-head stagger-1">
       <h1 className="slide-h1">{deck.kitH1}</h1>
@@ -443,8 +428,8 @@ export const DigitalKitSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
   </article>
 );
 
-/* ==================== SLIDE 27: SAFETY & SCAMS ==================== */
-export const SafetySlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
+/* ==================== SAFETY & SCAMS ==================== */
+export const SafetySlide: React.FC<{ deck: Deck }> = ({ deck }) => (
   <article className="slide-canvas editorial-pad centered-flow theme-dark">
     <header className="slide-header compact-head stagger-1">
       <h1 className="slide-h1">{deck.safetyH1}</h1>
@@ -456,7 +441,7 @@ export const SafetySlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
         <div className="tint-panel spacious-panel">
           <div className="section-label-row">
             <ShieldAlert size={18} className="accent-icon" />
-            <h2>{deck.safetyRulesTitle}</h2>
+            <h2>Take these seriously</h2>
           </div>
           <ul className="airy-bullet-list safety-bullets">
             {deck.safetyRules.map((rule) => (
@@ -469,7 +454,7 @@ export const SafetySlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
       </section>
 
       <section className="stagger-3">
-        <h2 className="col-title">{deck.scamsTitle}</h2>
+        <h2 className="col-title">Common scams</h2>
         <div className="airy-list">
           {deck.scams.map((s) => (
             <div key={s.name} className="airy-list-row">
@@ -483,9 +468,9 @@ export const SafetySlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => (
   </article>
 );
 
-/* ==================== SLIDE 28: HONEST TRADE-OFFS & SWAPS / WILDCARD VOTE ==================== */
+/* ==================== HONEST TRADE-OFFS & SWAPS / WILDCARD VOTE ==================== */
 export const TradeoffsWildcardsSlide: React.FC<{
-  deck: PathDeckData;
+  deck: Deck;
   tier: Tier;
   crew: CrewMode;
 }> = ({ deck, tier, crew }) => {
@@ -496,7 +481,7 @@ export const TradeoffsWildcardsSlide: React.FC<{
   }, [deck.path, deck.wildcards]);
 
   const activeWc = deck.wildcards.find((w) => w.id === selectedWildcard) ?? deck.wildcards[0];
-  const baseTotal = computeRunningTotal(deck.slides.length - 1, tier, crew, deck.slides);
+  const baseTotal = runningTotal(deck.slides.length - 1, tier, crew, deck.slides);
   const projectedTotal = baseTotal + activeWc.addValue;
 
   return (
@@ -510,7 +495,7 @@ export const TradeoffsWildcardsSlide: React.FC<{
         <section className="stagger-2">
           <div className="section-label-row">
             <AlertTriangle size={18} className="accent-icon" />
-            <h2>{deck.tradeoffsLeftHeading}</h2>
+            <h2>What we give up</h2>
           </div>
           <div className="airy-list">
             {deck.tradeoffs.map((item) => (
@@ -525,7 +510,7 @@ export const TradeoffsWildcardsSlide: React.FC<{
         <section className="stagger-3">
           <div className="section-label-row">
             <CheckCircle2 size={18} className="jade-icon" />
-            <h2>{deck.tradeoffsRightHeading}</h2>
+            <h2>Vote on a swap</h2>
           </div>
 
           <div className="wildcard-stack" role="radiogroup" aria-label="Wildcard trip upgrades">
@@ -559,9 +544,9 @@ export const TradeoffsWildcardsSlide: React.FC<{
               <strong>{formatCAD(projectedTotal)} / person</strong>
             </div>
             <span className="proj-status">
-              {projectedTotal <= 7000
-                ? `${formatCAD(7000 - projectedTotal)} below CA$7k cap`
-                : `${formatCAD(projectedTotal - 7000)} over CA$7k cap`}
+              {projectedTotal <= BUDGET_CAP
+                ? `${formatCAD(BUDGET_CAP - projectedTotal)} below CA$7k cap`
+                : `${formatCAD(projectedTotal - BUDGET_CAP)} over CA$7k cap`}
             </span>
           </div>
         </section>

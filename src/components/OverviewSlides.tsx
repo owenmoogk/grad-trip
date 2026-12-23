@@ -1,23 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ExternalLink } from 'lucide-react';
-import { CrewMode, Tier, TripPath, assetUrl, formatCAD, resolveCrewImage } from '../data/slidesData';
-import { CalDay } from '../data/indoChinaData';
-import { PathDeckData } from '../data/pathDecks';
+import { COUNTRY_NAME } from '../data/buildDeck';
+import { formatCAD, photoUrl } from '../data/format';
+import { DECKS, TRIP_ORDER } from '../data/trips';
+import type { CalDay, Country, Deck, Tier, TripPath } from '../data/types';
 import { FullRouteMap } from './CartographyMap';
+import { PhotoCredit } from './PhotoCredit';
 import { PolarFlightMap } from './PolarFlightMap';
 
-/* ==================== SLIDE 1: FULL-BLEED COVER WITH TWO-PATH CHOOSER ==================== */
+/* ==================== COVER ==================== */
 export const CoverSlide: React.FC<{
-  deck: PathDeckData;
-  path: TripPath;
+  deck: Deck;
   onSelectPath: (p: TripPath) => void;
   onBegin: () => void;
-}> = ({ deck, path, onSelectPath, onBegin }) => (
+}> = ({ deck, onSelectPath, onBegin }) => (
   <article className="slide-canvas cover-slide theme-dark">
     <div className="cover-bg-wrap">
       <img
-        key={deck.coverImage}
-        src={assetUrl(deck.coverImage)}
+        key={deck.coverPhoto}
+        src={photoUrl(deck.coverPhoto)}
         alt={deck.coverAlt}
         className="cover-bg-img cover-fade-in"
         fetchPriority="high"
@@ -28,31 +29,30 @@ export const CoverSlide: React.FC<{
 
     <div className="cover-content">
       <div className="cover-path-picker stagger-1" role="tablist" aria-label="Choose trip route">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={path === 'indo_china'}
-          className={`cover-path-tab ${path === 'indo_china' ? 'active' : ''}`}
-          onClick={() => onSelectPath('indo_china')}
-        >
-          <strong>Indonesia + China</strong>
-          <span className="tabular">7n Java &amp; Bali + 12n China · CA$5,950-$6,950</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={path === 'china'}
-          className={`cover-path-tab ${path === 'china' ? 'active' : ''}`}
-          onClick={() => onSelectPath('china')}
-        >
-          <strong>China Only</strong>
-          <span className="tabular">20n · 8 stops · Beijing to HK · CA$5,620-$6,500</span>
-        </button>
+        {TRIP_ORDER.map((p) => {
+          const d = DECKS[p];
+          return (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={p === deck.path}
+              className={`cover-path-tab ${p === deck.path ? 'active' : ''}`}
+              onClick={() => onSelectPath(p)}
+            >
+              <strong>{d.shortLabel}</strong>
+              <span className="tabular">
+                {d.stops.length} stops · {formatCAD(d.totals.comfortable)} to {formatCAD(d.totals.goBig)}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <h1 className="cover-h1 stagger-2">{deck.coverH1}</h1>
       <p className="cover-lead stagger-3">{deck.coverLead}</p>
       <p className="cover-meta stagger-3">{deck.coverMeta}</p>
+      <PhotoCredit id={deck.coverPhoto} />
       <div className="cover-cta-row stagger-4">
         <button type="button" className="primary-btn" onClick={onBegin}>
           See the route <ArrowRight size={17} />
@@ -62,36 +62,35 @@ export const CoverSlide: React.FC<{
   </article>
 );
 
-/* ==================== SLIDE 2: WHY THIS ROUTE? (8-TILE COLLAGE + 4 PILLARS) ==================== */
+/* ==================== WHY THIS ONE (PHOTO COLLAGE + 4 PILLARS) ==================== */
 export const PitchSlide: React.FC<{
-  deck: PathDeckData;
-  crew: CrewMode;
+  deck: Deck;
   onOpenPhoto?: (cityKey: string, activityIdx: number) => void;
-}> = ({ deck, crew, onOpenPhoto }) => {
-  const collageCities = deck.routeCities.map((c) => deck.cityProfiles[c.key]);
+}> = ({ deck, onOpenPhoto }) => {
+  const { hikes, bigHikes, beach, handsOn, thrill } = deck.tally;
+  const tally = [
+    { n: hikes, label: `hikes (${bigHikes} big)` },
+    { n: beach, label: 'beach or rest days' },
+    { n: handsOn, label: 'hands-on days' },
+    { n: thrill, label: 'thrills' },
+  ];
 
   return (
     <article className="slide-canvas pitch-collage-slide theme-dark">
-      <div className="pitch-collage-bg">
-        {collageCities.map((city, idx) => {
-          const hero = city.highlights[city.heroActivityIndex] ?? city.highlights[0];
+      <div className={`pitch-collage-bg tiles-${deck.routeStops.length}`}>
+        {deck.routeStops.map((stop, idx) => {
+          const hero = stop.highlights[stop.hero] ?? stop.highlights[0];
           return (
             <button
-              key={city.key}
+              key={stop.key}
               type="button"
               className="collage-tile"
               style={{ animationDelay: `${idx * 45}ms` }}
-              onClick={() => onOpenPhoto?.(city.key, city.heroActivityIndex)}
-              aria-label={`View full photo: ${city.collageLabel}`}
+              onClick={() => onOpenPhoto?.(stop.key, stop.hero)}
+              aria-label={`View full photo: ${stop.collageLabel}`}
             >
-              <img
-                src={resolveCrewImage(hero.image, crew)}
-                alt={hero.imageCaption}
-                className="collage-tile-img"
-                style={{ objectPosition: city.collagePosition }}
-                decoding="async"
-              />
-              <span className="collage-tile-name">{city.collageLabel}</span>
+              <img src={photoUrl(hero.photo)} alt={hero.caption} className="collage-tile-img" decoding="async" />
+              <span className="collage-tile-name">{stop.collageLabel}</span>
             </button>
           );
         })}
@@ -102,6 +101,13 @@ export const PitchSlide: React.FC<{
         <header className="slide-header compact-head stagger-1">
           <h1 className="slide-h1">{deck.pitchH1}</h1>
           <p className="slide-subtitle">{deck.pitchSubtitle}</p>
+          <ul className="pitch-tally tabular">
+            {tally.map((t) => (
+              <li key={t.label}>
+                <strong>{t.n}</strong> {t.label}
+              </li>
+            ))}
+          </ul>
         </header>
 
         <div className="quad-grid pitch-quad stagger-2">
@@ -117,17 +123,18 @@ export const PitchSlide: React.FC<{
   );
 };
 
-/* ==================== SLIDE 3: WHY MAY 7-28, 2027? (VISUAL CALENDAR NEEDLE) ==================== */
+/* ==================== DATES ==================== */
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export const TimingSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
+export const TimingSlide: React.FC<{ deck: Deck }> = ({ deck }) => {
   const [activeDay, setActiveDay] = useState<CalDay>(deck.calendarDays[11]);
 
   useEffect(() => {
     setActiveDay(deck.calendarDays[11]);
   }, [deck.path, deck.calendarDays]);
 
-  const isIndo = deck.path === 'indo_china';
+  const nightsByCountry = new Map<Country, number>();
+  deck.stops.forEach((s) => nightsByCountry.set(s.country, (nightsByCountry.get(s.country) ?? 0) + s.nights));
 
   return (
     <article className="slide-canvas editorial-pad centered-flow theme-dark">
@@ -139,28 +146,19 @@ export const TimingSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
       <div className="timing-visual-grid">
         <section className="calendar-stage stagger-2" aria-label="May and June 2027 trip calendar">
           <div className="calendar-legend-row">
-            <span>
-              <i className="cal-swatch holiday" /> Holidays skipped
-            </span>
-            {isIndo ? (
-              <>
-                <span>
-                  <i className="cal-swatch indo" /> Week 1 Indo (7n)
-                </span>
-                <span>
-                  <i className="cal-swatch trip" /> Weeks 2-3 China (12n)
-                </span>
-              </>
-            ) : (
-              <span>
-                <i className="cal-swatch trip" /> 20 nights in China
+            {[...nightsByCountry].map(([country, nights]) => (
+              <span key={country}>
+                <i className={`cal-swatch country c-${country}`} /> {COUNTRY_NAME[country]} ({nights}n)
               </span>
-            )}
+            ))}
             <span>
               <i className="cal-swatch flight" /> Flights
             </span>
             <span>
-              <i className="cal-swatch recovery" /> Sat-Sun rest
+              <i className="cal-swatch recovery" /> Rest
+            </span>
+            <span>
+              <i className="cal-swatch holiday" /> Holidays avoided
             </span>
           </div>
 
@@ -177,7 +175,7 @@ export const TimingSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
                 <button
                   key={cell.key}
                   type="button"
-                  className={`cal-cell kind-${cell.kind} ${isSelected ? 'selected' : ''}`}
+                  className={`cal-cell kind-${cell.kind} ${cell.kind in COUNTRY_NAME ? `country c-${cell.kind}` : ''} ${isSelected ? 'selected' : ''}`}
                   onMouseEnter={() => setActiveDay(cell)}
                   onFocus={() => setActiveDay(cell)}
                   onClick={() => setActiveDay(cell)}
@@ -212,11 +210,11 @@ export const TimingSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
             </div>
             <div>
               <span>Comfortable</span>
-              <strong>{deck.timingSummary.comf}</strong>
+              <strong>{formatCAD(deck.totals.comfortable)}</strong>
             </div>
             <div>
               <span>Smart Go Big</span>
-              <strong>{deck.timingSummary.big}</strong>
+              <strong>{formatCAD(deck.totals.goBig)}</strong>
             </div>
           </div>
         </aside>
@@ -225,9 +223,9 @@ export const TimingSlide: React.FC<{ deck: PathDeckData }> = ({ deck }) => {
   );
 };
 
-/* ==================== SLIDE 4: INTERACTIVE ROUTE ATLAS ==================== */
+/* ==================== ROUTE MAP ==================== */
 export const RouteSlide: React.FC<{
-  deck: PathDeckData;
+  deck: Deck;
   onJumpToSlide: (slideId: string) => void;
 }> = ({ deck, onJumpToSlide }) => {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -236,15 +234,8 @@ export const RouteSlide: React.FC<{
     setSelectedIdx(0);
   }, [deck.path]);
 
-  const safeIdx = Math.min(selectedIdx, deck.routeCities.length - 1);
-  const selected = deck.routeCities[safeIdx];
-
-  const legLabel = (city: typeof selected) => {
-    if (!city.legDuration) return deck.path === 'indo_china' ? 'YYZ -> DPS' : 'YYZ arrival';
-    if (city.legMode === 'flight') return city.legDuration;
-    if (city.legMode === 'trek' || city.legMode === 'boat') return city.legDuration;
-    return `HSR ${city.legDuration}`;
-  };
+  const safeIdx = Math.min(selectedIdx, deck.routeStops.length - 1);
+  const selected = deck.routeStops[safeIdx];
 
   return (
     <article className="slide-canvas editorial-pad theme-dark">
@@ -257,10 +248,10 @@ export const RouteSlide: React.FC<{
         <div className="route-map-col stagger-2">
           <FullRouteMap
             path={deck.path}
-            cities={deck.routeCities}
-            selectedCityIndex={safeIdx}
-            onSelectCity={setSelectedIdx}
-            onJumpToCity={onJumpToSlide}
+            stops={deck.routeStops}
+            selectedIndex={safeIdx}
+            onSelect={setSelectedIdx}
+            onJump={onJumpToSlide}
           />
           <div className="selected-stop-bar">
             <div>
@@ -281,11 +272,11 @@ export const RouteSlide: React.FC<{
 
         <div className="route-side-col stagger-3">
           <div className="stop-index-list">
-            {deck.routeCities.map((city, idx) => (
+            {deck.routeStops.map((city, idx) => (
               <button
                 key={city.key}
                 type="button"
-                className={`stop-index-row ${idx === safeIdx ? 'active' : ''} ${city.country === 'indonesia' ? 'is-indo-stop' : ''}`}
+                className={`stop-index-row ${idx === safeIdx ? 'active' : ''} c-${city.country}`}
                 onClick={() => setSelectedIdx(idx)}
                 onDoubleClick={() => onJumpToSlide(city.slideId)}
               >
@@ -294,7 +285,7 @@ export const RouteSlide: React.FC<{
                   <strong>{city.name}</strong>
                   <span>{city.dates}</span>
                 </span>
-                <span className="stop-leg-col tabular">{legLabel(city)}</span>
+                <span className="stop-leg-col tabular">{city.arrive.duration}</span>
                 <span className="stop-nights tabular">{city.nights}n</span>
               </button>
             ))}
@@ -305,14 +296,12 @@ export const RouteSlide: React.FC<{
   );
 };
 
-/* ==================== SLIDE 5: FLIGHTS FROM TORONTO ==================== */
+/* ==================== FLIGHTS FROM TORONTO ==================== */
 export const FlightsSlide: React.FC<{
-  deck: PathDeckData;
+  deck: Deck;
   tier: Tier;
   onOpenFlights: () => void;
 }> = ({ deck, tier, onOpenFlights }) => {
-  const isGoBig = tier === 'goBig';
-
   return (
     <article className="slide-canvas editorial-pad centered-flow theme-dark">
       <header className="slide-header compact-head stagger-1">
@@ -322,7 +311,7 @@ export const FlightsSlide: React.FC<{
 
       <div className="flights-airy-grid">
         <div className="flights-left stagger-2">
-          <PolarFlightMap path={deck.path} />
+          <PolarFlightMap deck={deck} />
           <div className="flights-proof-row">
             <button type="button" className="primary-btn" onClick={onOpenFlights}>
               See flight breakdown (F) <ExternalLink size={16} />
@@ -332,13 +321,13 @@ export const FlightsSlide: React.FC<{
 
         <div className="flights-right stagger-3">
           {deck.flightCards.map((fc) => {
-            const isHighlighted = fc.highlightWhenGoBig ? isGoBig : !isGoBig;
+            const isHighlighted = fc.tier === tier;
             return (
               <div key={fc.airline} className={`flight-hero-card ${isHighlighted ? 'highlighted' : ''}`}>
                 <div className="flight-card-top">
                   <div>
                     <h2>{fc.airline}</h2>
-                    <span className={`flight-role ${fc.highlightWhenGoBig ? 'accent' : ''}`}>
+                    <span className={`flight-role ${fc.tier === 'goBig' ? 'accent' : ''}`}>
                       {fc.role}
                     </span>
                   </div>
@@ -353,7 +342,7 @@ export const FlightsSlide: React.FC<{
             );
           })}
 
-          <p className="flights-footnote tabular">{deck.flightsFootnote(isGoBig)}</p>
+          <p className="flights-footnote tabular">{deck.flightsFootnote}</p>
         </div>
       </div>
     </article>

@@ -1,11 +1,10 @@
 import React from 'react';
 import { X } from 'lucide-react';
-import { PathDeckData } from '../data/pathDecks';
-import { CrewMode, thumbUrl } from '../data/slidesData';
+import { thumbUrl } from '../data/format';
+import type { Deck } from '../data/types';
 
 interface Props {
-  deck: PathDeckData;
-  crew: CrewMode;
+  deck: Deck;
   activeIdx: number;
   onSelectSlide: (idx: number) => void;
   onClose: () => void;
@@ -13,7 +12,6 @@ interface Props {
 
 export const SlideOverviewDrawer: React.FC<Props> = ({
   deck,
-  crew,
   activeIdx,
   onSelectSlide,
   onClose,
@@ -42,17 +40,12 @@ export const SlideOverviewDrawer: React.FC<Props> = ({
       <div className="overview-grid">
         {deck.slides.map((s, idx) => {
           const isCurrent = idx === activeIdx;
-          const cityProfile = s.cityKey ? deck.cityProfiles[s.cityKey] : null;
-          const rawThumb =
+          const stop = s.cityKey ? deck.stopByKey[s.cityKey] : null;
+          const photo =
             s.kind === 'cover'
-              ? deck.coverImage
-              : cityProfile
-                ? s.kind === 'city_do'
-                  ? (cityProfile.highlights[cityProfile.heroActivityIndex]?.image ??
-                    cityProfile.image)
-                  : cityProfile.image
-                : undefined;
-          const thumb = rawThumb ? thumbUrl(rawThumb, crew) : undefined;
+              ? deck.coverPhoto
+              : stop && (s.kind === 'city_do' ? stop.highlights[stop.hero].photo : stop.photo);
+          const thumb = photo ? thumbUrl(photo) : undefined;
           return (
             <button
               key={s.id}
