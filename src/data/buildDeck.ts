@@ -11,7 +11,18 @@ import type {
   TripSpec,
 } from './types';
 
-const cost = (kind: CostKind, [comfortable, goBig]: Pair): CostSlice => ({ kind, comfortable, goBig });
+/** Trip specs are priced for pairs. Five of us share a double and a triple, and split vans five ways. */
+const GROUP_OF_FIVE: Partial<Record<CostKind, number>> = { lodging: 0.92, shared: 0.86 };
+const forFive = (kind: CostKind, n: number) => n * (GROUP_OF_FIVE[kind] ?? 1);
+
+/** What each of us pays per night. */
+export const groupRate = (rate: number) => forFive('lodging', rate);
+
+const cost = (kind: CostKind, [comfortable, goBig]: Pair): CostSlice => ({
+  kind,
+  comfortable: Math.round(forFive(kind, comfortable)),
+  goBig: Math.round(forFive(kind, goBig)),
+});
 
 const BUDGET_META: { kind: CostKind; label: string; color: string }[] = [
   { kind: 'flight', label: 'Flights (long-haul + between stops)', color: '#3B8EA5' },

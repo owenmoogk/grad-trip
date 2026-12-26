@@ -14,8 +14,9 @@ import {
   Umbrella,
   Utensils,
 } from 'lucide-react';
-import { crewFactor, formatCAD, photoUrl, thumbUrl } from '../data/format';
-import type { ActivityTag, CrewMode, LegMode, RouteStop, Tier, TripPath } from '../data/types';
+import { groupRate } from '../data/buildDeck';
+import { formatCAD, photoUrl, thumbUrl } from '../data/format';
+import type { ActivityTag, LegMode, RouteStop, Tier, TripPath } from '../data/types';
 import { MiniRouteTrace } from './CartographyMap';
 import { PhotoCredit } from './PhotoCredit';
 
@@ -31,7 +32,6 @@ interface Props {
   onSelectActivity: (idx: number) => void;
   onExpandPhoto?: (cityKey: string, activityIdx: number) => void;
   tier: Tier;
-  crew: CrewMode;
   cardCount: number;
   onOpenKosher: () => void;
 }
@@ -186,14 +186,13 @@ const CityStayBody: React.FC<{
   stop: RouteStop;
   next?: RouteStop;
   tier: Tier;
-  crew: CrewMode;
   cardCount: number;
   onOpenKosher: () => void;
-}> = ({ stop, next, tier, crew, cardCount, onOpenKosher }) => {
+}> = ({ stop, next, tier, cardCount, onOpenKosher }) => {
   const isGoBig = tier === 'goBig';
   const active = isGoBig ? stop.stay.goBig : stop.stay.comfortable;
   const alt = isGoBig ? stop.stay.comfortable : stop.stay.goBig;
-  const nightly = (rate: number) => formatCAD(rate * crewFactor('lodging', crew));
+  const nightly = (rate: number) => formatCAD(groupRate(rate));
   const nextCost = next?.costs.hop[isGoBig ? 1 : 0] ?? 0;
 
   return (
@@ -285,7 +284,6 @@ export const CitySlide: React.FC<Props> = ({
   onSelectActivity,
   onExpandPhoto,
   tier,
-  crew,
   cardCount,
   onOpenKosher,
 }) => {
@@ -439,7 +437,6 @@ export const CitySlide: React.FC<Props> = ({
                   stop={stop}
                   next={stops[stop.index + 1]}
                   tier={tier}
-                  crew={crew}
                   cardCount={cardCount}
                   onOpenKosher={onOpenKosher}
                 />
@@ -465,7 +462,6 @@ export const CitySlide: React.FC<Props> = ({
                   stop={stop}
                   next={stops[stop.index + 1]}
                   tier={tier}
-                  crew={crew}
                   cardCount={cardCount}
                   onOpenKosher={onOpenKosher}
                 />

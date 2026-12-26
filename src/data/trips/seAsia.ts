@@ -46,7 +46,7 @@ const hanoi: Stop = {
   activityNote: 'Motorbike food tour, foot massage',
   stay: {
     area: 'Old Quarter',
-    comfortable: { name: 'Private 4-bed hostel room', rate: 28, cue: 'We need a shower and a bed' },
+    comfortable: { name: 'Private hostel room', rate: 28, cue: 'We need a shower and a bed' },
     goBig: { name: 'Boutique hotel, Old Quarter', rate: 40, cue: 'Rooftop breakfast' },
   },
   eats: [

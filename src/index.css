@@ -4587,8 +4587,7 @@ a:focus-visible {
     grid-template-columns: auto 1fr auto;
   }
 
-  .journey-rail-wrap,
-  .dock-control-btn.crew-btn {
+  .journey-rail-wrap {
     display: none;
   }
 }

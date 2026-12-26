@@ -144,7 +144,7 @@ const ubud: Stop = {
   activityNote: 'Canyoning with lunch and transfer, silver class, cooking class, temple entry',
   stay: {
     area: 'Pool villa outside Ubud',
-    comfortable: { name: '2-bedroom private pool villa', rate: 40, cue: 'Split four or five ways, cheaper than a hotel' },
+    comfortable: { name: 'Private pool villa', rate: 40, cue: 'Split five ways, cheaper than a hotel' },
     goBig: { name: 'Jungle-edge pool villa', rate: 55, cue: 'Infinity pool over the rice terraces' },
   },
   eats: ubudEats,

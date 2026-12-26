@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { formatCAD, photoUrl, runningTotal } from './data/format';
 import { DECKS, TRIP_ORDER } from './data/trips';
-import type { CrewMode, SlideDefinition, Tier, TripPath } from './data/types';
+import type { SlideDefinition, Tier, TripPath } from './data/types';
 import { CitySlide } from './components/CitySlide';
 import {
   CoverSlide,
@@ -63,7 +63,6 @@ export default function App() {
   const [activeActivityIdx, setActiveActivityIdx] = useState(0);
 
   const [tier, setTier] = useState<Tier>('comfortable');
-  const [crew, setCrew] = useState<CrewMode>('4p');
   const [audioOn, setAudioOn] = useState(false);
   const [modal, setModal] = useState<'none' | 'flights' | 'kosher' | 'overview' | 'photos'>('none');
   const [lightboxIdx, setLightboxIdx] = useState(0);
@@ -127,7 +126,7 @@ export default function App() {
   );
 
   // Smooth ticking CAD running cost
-  const targetCost = runningTotal(safeActiveIdx, tier, crew, slides);
+  const targetCost = runningTotal(safeActiveIdx, tier, slides);
   const [displayCost, setDisplayCost] = useState(targetCost);
   const costRef = useRef(targetCost);
 
@@ -294,10 +293,6 @@ export default function App() {
     setTier((t) => (t === 'goBig' ? 'comfortable' : 'goBig'));
   }, []);
 
-  const cycleCrew = useCallback(() => {
-    setCrew((c) => (c === '4p' ? '5p_triple' : c === '5p_triple' ? '5p_3rooms' : '4p'));
-  }, []);
-
   const toggleAudio = useCallback(() => {
     setAudioOn((prev) => {
       const next = !prev;
@@ -386,8 +381,6 @@ export default function App() {
         navigateTo(slides.length - 1);
       } else if (e.key === 't' || e.key === 'T') {
         toggleTier();
-      } else if (e.key === 'g' || e.key === 'G') {
-        cycleCrew();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleAudio();
       } else if (e.key === 'h' || e.key === 'H' || e.key === '?') {
@@ -410,7 +403,6 @@ export default function App() {
     navigateTo,
     openPhotoLightbox,
     toggleTier,
-    cycleCrew,
     toggleAudio,
   ]);
 
@@ -458,7 +450,6 @@ export default function App() {
             onSelectActivity={setActiveActivityIdx}
             onExpandPhoto={(cityKey, actIdx) => openPhotoLightbox(cityKey, actIdx)}
             tier={tier}
-            crew={crew}
             cardCount={deck.dietaryCards.length}
             onOpenKosher={() => setModal('kosher')}
           />
@@ -470,9 +461,7 @@ export default function App() {
           <BudgetSlide
             deck={deck}
             tier={tier}
-            crew={crew}
             onTierChange={setTier}
-            onCrewChange={setCrew}
             onOpenFlights={() => setModal('flights')}
           />
         );
@@ -485,7 +474,7 @@ export default function App() {
       case 'safety':
         return <SafetySlide deck={deck} />;
       case 'tradeoffs':
-        return <TradeoffsWildcardsSlide deck={deck} tier={tier} crew={crew} />;
+        return <TradeoffsWildcardsSlide deck={deck} tier={tier} />;
       default:
         return null;
     }
@@ -496,7 +485,6 @@ export default function App() {
     : `slide-${tripPath}-${activeSlide.id}-${transitionGen}`;
 
   const progressPct = (safeActiveIdx / (slides.length - 1)) * 100;
-  const crewLabel = crew === '4p' ? '4p' : crew === '5p_triple' ? '5p (+Ben)' : '5p (+Ben · 3rm)';
   const activeCountry = activeSlide.cityKey ? deck.stopByKey[activeSlide.cityKey]?.country : undefined;
 
   return (
@@ -677,7 +665,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Live Ticking Running Cost + Tier & Crew Controls */}
+        {/* Live Ticking Running Cost + Tier Control */}
         <div className="dock-cost-group">
           <button
             type="button"
@@ -686,14 +674,6 @@ export default function App() {
             title="Press T to switch between Comfortable and Smart Go Big"
           >
             {tier === 'goBig' ? 'Smart Go Big' : 'Comfortable'}
-          </button>
-          <button
-            type="button"
-            className="dock-control-btn crew-btn"
-            onClick={cycleCrew}
-            title="Press G to cycle 4p, 5p Triple, and 5p 3 Rooms"
-          >
-            {crewLabel}
           </button>
           <div
             className="dock-running-cost tabular"
@@ -712,7 +692,6 @@ export default function App() {
           <span>P: {deck.photos.length} trip photos</span>
           <span>O: Slide overview</span>
           <span>T: Switch tier</span>
-          <span>G: Crew size</span>
           <span>F: Flight details</span>
           <span>K: Dietary card(s)</span>
           <span>M: Ambient audio</span>

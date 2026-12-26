@@ -16,7 +16,7 @@ Each trip is one file in `src/data/trips/`. Stops, activities, food, prices and 
 Slides, running cost, budget, calendar, route list and tallies are worked out from it by
 `src/data/buildDeck.ts`, so there are no totals to update by hand.
 
-Prices are planning estimates in CAD per person, with four people.
+Prices are planning estimates in CAD per person, for a group of five.
 
 ## Photos
 

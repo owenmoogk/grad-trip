@@ -6,8 +6,8 @@ import {
   AlertTriangle,
   CheckCircle2,
 } from 'lucide-react';
-import { crewFactor, formatCAD, runningTotal } from '../data/format';
-import type { CrewMode, Deck, Tier } from '../data/types';
+import { formatCAD, runningTotal } from '../data/format';
+import type { Deck, Tier } from '../data/types';
 
 const BUDGET_CAP = 7000;
 const TRIP_NIGHTS = 20;
@@ -68,11 +68,9 @@ export const KosherSlide: React.FC<{
 export const BudgetSlide: React.FC<{
   deck: Deck;
   tier: Tier;
-  crew: CrewMode;
   onTierChange: (t: Tier) => void;
-  onCrewChange: (c: CrewMode) => void;
   onOpenFlights: () => void;
-}> = ({ deck, tier, crew, onTierChange, onCrewChange, onOpenFlights }) => {
+}> = ({ deck, tier, onTierChange, onOpenFlights }) => {
   const [activeCuts, setActiveCuts] = useState<string[]>([]);
 
   useEffect(() => {
@@ -88,7 +86,7 @@ export const BudgetSlide: React.FC<{
 
   const rows = deck.budgetRows.map((r) => ({
     ...r,
-    val: Math.round((tier === 'goBig' ? r.big : r.comf) * crewFactor(r.kind, crew)),
+    val: tier === 'goBig' ? r.big : r.comf,
   }));
 
   const grossTotal = rows.reduce((sum, r) => sum + r.val, 0);
@@ -120,30 +118,6 @@ export const BudgetSlide: React.FC<{
               onClick={() => onTierChange('goBig')}
             >
               Smart Go Big
-            </button>
-          </div>
-
-          <div className="seg-control" role="group" aria-label="Crew size">
-            <button
-              type="button"
-              className={`seg-opt ${crew === '4p' ? 'active' : ''}`}
-              onClick={() => onCrewChange('4p')}
-            >
-              4 People
-            </button>
-            <button
-              type="button"
-              className={`seg-opt ${crew === '5p_triple' ? 'active' : ''}`}
-              onClick={() => onCrewChange('5p_triple')}
-            >
-              5p (+Ben)
-            </button>
-            <button
-              type="button"
-              className={`seg-opt ${crew === '5p_3rooms' ? 'active' : ''}`}
-              onClick={() => onCrewChange('5p_3rooms')}
-            >
-              5p (3 Rms)
             </button>
           </div>
         </div>
@@ -472,8 +446,7 @@ export const SafetySlide: React.FC<{ deck: Deck }> = ({ deck }) => (
 export const TradeoffsWildcardsSlide: React.FC<{
   deck: Deck;
   tier: Tier;
-  crew: CrewMode;
-}> = ({ deck, tier, crew }) => {
+}> = ({ deck, tier }) => {
   const [selectedWildcard, setSelectedWildcard] = useState<string>(deck.wildcards[0].id);
 
   useEffect(() => {
@@ -481,7 +454,7 @@ export const TradeoffsWildcardsSlide: React.FC<{
   }, [deck.path, deck.wildcards]);
 
   const activeWc = deck.wildcards.find((w) => w.id === selectedWildcard) ?? deck.wildcards[0];
-  const baseTotal = runningTotal(deck.slides.length - 1, tier, crew, deck.slides);
+  const baseTotal = runningTotal(deck.slides.length - 1, tier, deck.slides);
   const projectedTotal = baseTotal + activeWc.addValue;
 
   return (

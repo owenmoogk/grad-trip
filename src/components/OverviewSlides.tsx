@@ -206,7 +206,7 @@ export const TimingSlide: React.FC<{ deck: Deck }> = ({ deck }) => {
           <div className="timing-crew-box tabular">
             <div>
               <span>Crew</span>
-              <strong>4-5 Waterloo grads</strong>
+              <strong>5 Waterloo grads</strong>
             </div>
             <div>
               <span>Comfortable</span>

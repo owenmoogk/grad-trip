@@ -1,7 +1,6 @@
 import type { AudioMood } from '../audio/SoundEngine';
 
 export type Tier = 'comfortable' | 'goBig';
-export type CrewMode = '4p' | '5p_triple' | '5p_3rooms';
 export type TripPath = 'china' | 'indo_china' | 'se_asia';
 export type Country = 'china' | 'indonesia' | 'vietnam' | 'thailand';
 export type LegMode = 'rail' | 'flight' | 'road' | 'boat';
@@ -66,7 +65,7 @@ export interface Eat {
 
 export interface StayOption {
   name: string;
-  /** CAD per person per night with 4 people */
+  /** CAD per person per night, two to a room. buildDeck adjusts it for our group of five */
   rate: number;
   cue: string;
 }
