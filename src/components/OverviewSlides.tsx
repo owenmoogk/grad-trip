@@ -13,7 +13,8 @@ export const CoverSlide: React.FC<{
   deck: Deck;
   onSelectPath: (p: TripPath) => void;
   onBegin: () => void;
-}> = ({ deck, onSelectPath, onBegin }) => (
+  onOpenSchedule: () => void;
+}> = ({ deck, onSelectPath, onBegin, onOpenSchedule }) => (
   <article className="slide-canvas cover-slide theme-dark">
     <div className="cover-bg-wrap">
       <img
@@ -56,6 +57,9 @@ export const CoverSlide: React.FC<{
       <div className="cover-cta-row stagger-4">
         <button type="button" className="primary-btn" onClick={onBegin}>
           See the route <ArrowRight size={17} />
+        </button>
+        <button type="button" className="cover-secondary-btn" onClick={onOpenSchedule}>
+          Day-by-day schedule
         </button>
       </div>
     </div>

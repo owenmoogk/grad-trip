@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
@@ -10,6 +11,7 @@ import {
   Camera,
 } from 'lucide-react';
 import { formatCAD, photoUrl, runningTotal } from './data/format';
+import { readInitialPath, writePath } from './data/tripPath';
 import { DECKS, TRIP_ORDER } from './data/trips';
 import type { SlideDefinition, Tier, TripPath } from './data/types';
 import { CitySlide } from './components/CitySlide';
@@ -36,20 +38,18 @@ import { soundEngine } from './audio/SoundEngine';
 const TRANSITION_MS = 520;
 const MORPH_MS = 460;
 
-const DEFAULT_PATH: TripPath = 'indo_china';
-
-function readInitialPath(): TripPath {
-  const p = new URLSearchParams(window.location.search).get('path') ?? window.location.hash.slice(1);
-  const normalized = p.toLowerCase().replace(/-/g, '_');
-  return TRIP_ORDER.find((t) => t === normalized) ?? DEFAULT_PATH;
-}
-
-export default function App() {
+export default function App({
+  startSlideId,
+  onOpenSchedule,
+}: {
+  startSlideId?: string;
+  onOpenSchedule: (stopKey?: string) => void;
+}) {
   const [tripPath, setTripPath] = useState<TripPath>(readInitialPath);
   const deck = DECKS[tripPath];
   const slides = deck.slides;
 
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(() => Math.max(0, slides.findIndex((s) => s.id === startSlideId)));
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [transitionGen, setTransitionGen] = useState(0);
@@ -79,14 +79,7 @@ export default function App() {
   // Update browser document title + URL hash cleanly when switching paths
   useEffect(() => {
     document.title = deck.docTitle;
-    try {
-      const url = new URL(window.location.href);
-      if (tripPath === DEFAULT_PATH) url.searchParams.delete('path');
-      else url.searchParams.set('path', tripPath);
-      window.history.replaceState(null, '', url.toString());
-    } catch {
-      // ignore sandboxed history restrictions
-    }
+    writePath(tripPath);
   }, [tripPath, deck.docTitle]);
 
   // Switch trips but stay on the equivalent slide, so they can be compared side by side
@@ -346,6 +339,11 @@ export default function App() {
 
       if (modal !== 'none') return;
 
+      if ((e.key === 's' || e.key === 'S') && !e.metaKey && !e.ctrlKey) {
+        onOpenSchedule(activeSlide.cityKey);
+        return;
+      }
+
       if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         switchPath(TRIP_ORDER[(TRIP_ORDER.indexOf(tripPath) + 1) % TRIP_ORDER.length]);
@@ -404,6 +402,7 @@ export default function App() {
     openPhotoLightbox,
     toggleTier,
     toggleAudio,
+    onOpenSchedule,
   ]);
 
   const renderSlide = (slide: SlideDefinition, isActive: boolean) => {
@@ -414,6 +413,7 @@ export default function App() {
             deck={deck}
             onSelectPath={switchPath}
             onBegin={goNext}
+            onOpenSchedule={() => onOpenSchedule()}
           />
         );
       case 'pitch':
@@ -539,6 +539,16 @@ export default function App() {
         </div>
 
         <nav className="top-bar-actions" aria-label="Presentation utilities">
+          <button
+            type="button"
+            className="nav-action-btn"
+            onClick={() => onOpenSchedule(activeSlide.cityKey)}
+            aria-label="Day-by-day schedule"
+            title="Day-by-day schedule (S)"
+          >
+            <CalendarDays size={15} />
+            <span>Schedule</span>
+          </button>
           <button
             type="button"
             className="nav-action-btn"
@@ -688,6 +698,7 @@ export default function App() {
       {showHotkeys && (
         <div className="hotkey-sheet" onClick={() => setShowHotkeys(false)}>
           <span>Left / Right / Space: Slides &amp; activities</span>
+          <span>S: Day-by-day schedule</span>
           <span>R: Next trip</span>
           <span>P: {deck.photos.length} trip photos</span>
           <span>O: Slide overview</span>
