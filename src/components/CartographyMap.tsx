@@ -7,11 +7,9 @@ import {
   ASIA_INDO_GEO,
   ASIA_NEIGHBORS_GEO,
   JAVA_BALI_INSET_GEO,
-  MINI_CHINA_GEO,
-  MINI_INDO_GEO,
 } from '../data/mapGeometries';
-import { COUNTRY_COLOR } from '../data/buildDeck';
-import type { Country, RouteStop, TripPath } from '../data/types';
+import { COUNTRY_COLOR } from '../data/buildTrip';
+import type { Country, RouteStop } from '../data/types';
 
 type LonLat = [number, number];
 type Anchor = 'start' | 'middle' | 'end';
@@ -31,82 +29,42 @@ interface MapConfig {
     bounds: [LonLat, LonLat];
     stops: number[];
     labels: Record<string, LabelOffset>;
+    bends: Record<number, number>;
   };
 }
 
-const MAPS: Record<TripPath, MapConfig> = {
-  china: {
-    bounds: [[94.5, 18.2], [125.5, 42.8]],
-    countries: ['china'],
-    graticule: 5,
-    seas: [
-      { text: 'East China Sea', at: [125, 28.6] },
-      { text: 'South China Sea', at: [116.5, 19.2] },
-    ],
-    arrival: { dx: 74, dy: -46, text: 'From Toronto (May 8)', anchor: 'start' },
-  },
-  indo_china: {
-    bounds: [[91, -11.8], [130.5, 43.2]],
-    countries: ['china', 'indonesia'],
-    graticule: 10,
-    seas: [
-      { text: 'South China Sea', at: [115, 13] },
-      { text: 'Java Sea', at: [110.8, -4.9] },
-    ],
-    arrival: { dx: -72, dy: 22, text: 'From Toronto (May 8)', anchor: 'end' },
-    inset: {
-      title: 'East Java and Bali, 10 nights',
-      bounds: [[112.15, -9.15], [116.25, -6.85]],
-      stops: [0, 1, 2],
-      labels: { java: [-4, 20, 'middle'], ubud: [4, -11, 'middle'], nusa: [-9, 13, 'end'] },
-    },
-  },
-  se_asia: {
-    bounds: [[92, -11], [122, 25.5]],
-    countries: ['vietnam', 'thailand', 'indonesia'],
-    graticule: 10,
-    seas: [
-      { text: 'South China Sea', at: [113.6, 13] },
-      { text: 'Java Sea', at: [111, -5] },
-    ],
-    arrival: { dx: 84, dy: -32, text: 'From Toronto (May 8)', anchor: 'start' },
-    bends: { 0: 0.3, 1: 0.3 },
-    inset: {
-      title: 'Bali and Lombok, 7 nights',
-      bounds: [[114.3, -9.05], [116.85, -7.95]],
-      stops: [5, 6, 7],
-      labels: { rinjani: [-6, 19, 'middle'], giliair: [-9, -9, 'end'], uluwatu: [-10, 14, 'end'] },
-    },
+const config: MapConfig = {
+  bounds: [[91, -11.8], [130.5, 43.2]],
+  countries: ['china', 'indonesia'],
+  graticule: 10,
+  seas: [
+    { text: 'South China Sea', at: [115, 13] },
+    { text: 'Java Sea', at: [110.8, -4.9] },
+  ],
+  arrival: { dx: 66, dy: -20, text: 'From Toronto (May 7)', anchor: 'start' },
+  inset: {
+    title: 'Bali and East Java, 10 nights',
+    bounds: [[113.75, -8.98], [116.35, -7.85]],
+    stops: [5, 6, 7, 8],
+    labels: { nusa: [11, 4, 'start'], ubud: [11, -4, 'start'], ijen: [-11, 4, 'end'], uluwatu: [-11, 6, 'end'] },
+    bends: { 0: -0.2, 1: 0.16, 2: 0.16 },
   },
 };
 
 const LABEL_OFFSETS: Record<string, LabelOffset> = {
-  beijing: [14, -4, 'start'],
+  beijing: [-14, -4, 'end'],
   xian: [-14, -4, 'end'],
   zhangjiajie: [-14, 2, 'end'],
-  yangshuo: [14, 2, 'start'],
-  lijiang: [-14, -4, 'end'],
-  hongkong: [14, 12, 'start'],
-  hanoi: [-14, 8, 'end'],
-  hagiang: [-14, -6, 'end'],
-  lanha: [14, 10, 'start'],
-  hoian: [14, 0, 'start'],
-  kanchanaburi: [-14, 0, 'end'],
+  shenzhen: [-13, 0, 'end'],
+  hongkong: [13, 8, 'start'],
 };
 
-const pick = (geo: FeatureCollection, name: string): FeatureCollection => ({
-  type: 'FeatureCollection',
-  features: geo.features.filter((f) => f.properties?.name === name),
-});
+/** Shenzhen and Hong Kong are 30 km apart, so push their dots off each other on the big map. */
+const NUDGE: Record<string, LonLat> = { shenzhen: [-7, -6], hongkong: [7, 6] };
 
-const VIETNAM = pick(ASIA_NEIGHBORS_GEO, 'Vietnam');
-const THAILAND = pick(ASIA_NEIGHBORS_GEO, 'Thailand');
-
-const COUNTRY_GEO: Record<Country, { full: FeatureCollection; mini: FeatureCollection }> = {
-  china: { full: ASIA_CHINA_GEO, mini: MINI_CHINA_GEO },
-  indonesia: { full: ASIA_INDO_GEO, mini: MINI_INDO_GEO },
-  vietnam: { full: VIETNAM, mini: VIETNAM },
-  thailand: { full: THAILAND, mini: THAILAND },
+const COUNTRY_GEO: Record<Country, FeatureCollection> = {
+  china: ASIA_CHINA_GEO,
+  indonesia: ASIA_INDO_GEO,
 };
 
 const FLIGHT = '#F0C05A';
@@ -141,18 +99,15 @@ function buildLegs(pts: (RouteStop & { x: number; y: number })[], bends: Record<
 }
 
 interface FullMapProps {
-  path: TripPath;
   stops: RouteStop[];
   selectedIndex: number;
   onSelect: (idx: number) => void;
-  onJump: (slideId: string) => void;
 }
 
-/** Interactive route map (d3-geo + Natural Earth). Each trip is described by MAPS above. */
-export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedIndex, onSelect, onJump }) => {
+/** Interactive route map (d3-geo + Natural Earth). The view is described by config above. */
+export const FullRouteMap: React.FC<FullMapProps> = ({ stops, selectedIndex, onSelect }) => {
   const W = 740;
   const H = 540;
-  const config = MAPS[path];
 
   const map = useMemo(() => {
     const proj = geoMercator().fitExtent([[28, 22], [W - 28, H - 22]], multiPoint(config.bounds));
@@ -162,7 +117,11 @@ export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedInde
       const [x, y] = to([s.lon, s.lat]);
       return { ...s, x, y };
     };
-    const pts = stops.map((s) => place(s, project));
+    const pts = stops.map((s) => {
+      const p = place(s, project);
+      const [dx, dy] = NUDGE[s.key] ?? [0, 0];
+      return { ...p, x: p.x + dx, y: p.y + dy };
+    });
 
     let inset = null;
     if (config.inset) {
@@ -182,7 +141,7 @@ export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedInde
         y: H - h - 14,
         landD: geoPath(iProj)(JAVA_BALI_INSET_GEO) ?? '',
         pts: iPts,
-        legs: buildLegs(iPts, { 0: -0.18, 1: -0.2 }),
+        legs: buildLegs(iPts, config.inset.bends),
         box: { x: x0 - 6, y: y0 - 6, w: x1 - x0 + 12, h: y1 - y0 + 12 },
       };
     }
@@ -190,14 +149,13 @@ export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedInde
     return {
       graticuleD: draw(geoGraticule().step([config.graticule, config.graticule])()) ?? '',
       neighborD: draw(ASIA_NEIGHBORS_GEO) ?? '',
-      chinaD: config.countries.includes('china') ? '' : (draw(ASIA_CHINA_GEO) ?? ''),
-      countries: config.countries.map((c) => ({ c, d: draw(COUNTRY_GEO[c].full) ?? '' })),
+      countries: config.countries.map((c) => ({ c, d: draw(COUNTRY_GEO[c]) ?? '' })),
       seas: config.seas.map((s) => ({ text: s.text, at: project(s.at) })),
       pts,
       legs: buildLegs(pts, config.bends),
       inset,
     };
-  }, [config, stops]);
+  }, [stops]);
 
   const insetStops = config.inset?.stops ?? [];
   const first = map.pts[0];
@@ -206,7 +164,6 @@ export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedInde
   const nodeProps = (s: RouteStop) => ({
     className: 'atlas-city-node',
     onClick: () => onSelect(s.index),
-    onDoubleClick: () => onJump(s.slideId),
   });
 
   return (
@@ -236,7 +193,7 @@ export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedInde
           <rect width={W} height={H} fill="url(#atlas-ocean-grad)" />
           <path d={map.graticuleD} fill="none" stroke="rgba(245, 246, 243, 0.05)" strokeWidth="0.75" />
           <path
-            d={`${map.neighborD} ${map.chinaD}`}
+            d={map.neighborD}
             fill="#121E2B"
             stroke="rgba(245, 246, 243, 0.11)"
             strokeWidth="0.65"
@@ -472,89 +429,6 @@ export const FullRouteMap: React.FC<FullMapProps> = ({ path, stops, selectedInde
             </text>
           </g>
         )}
-      </svg>
-    </div>
-  );
-};
-
-/** Small route tracker shown on every stop slide. */
-export const MiniRouteTrace: React.FC<{ path: TripPath; stops: RouteStop[]; index: number }> = ({
-  path,
-  stops,
-  index,
-}) => {
-  const W = 176;
-  const H = 122;
-  const config = MAPS[path];
-
-  const { countries, pts, legs } = useMemo(() => {
-    const proj = geoMercator().fitExtent([[10, 8], [W - 10, H - 8]], multiPoint(config.bounds));
-    const draw = geoPath(proj);
-    const mapped = stops.map((s) => {
-      const p = proj([s.lon, s.lat]) ?? [0, 0];
-      return { ...s, x: p[0], y: p[1] };
-    });
-    return {
-      countries: config.countries.map((c) => ({ c, d: draw(COUNTRY_GEO[c].mini) ?? '' })),
-      pts: mapped,
-      legs: buildLegs(mapped, config.bends),
-    };
-  }, [config, stops]);
-
-  return (
-    <div className="mini-route-wrap" aria-hidden="true">
-      <svg viewBox={`0 0 ${W} ${H}`} className="mini-route-svg">
-        {countries.map(({ c, d }) => (
-          <path
-            key={c}
-            d={d}
-            fill={COUNTRY_COLOR[c]}
-            fillOpacity="0.14"
-            stroke={COUNTRY_COLOR[c]}
-            strokeOpacity="0.4"
-            strokeWidth="0.7"
-          />
-        ))}
-        <polyline
-          fill="none"
-          stroke="rgba(245, 246, 243, 0.16)"
-          strokeWidth="1"
-          strokeDasharray="2 3"
-          points={pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
-        />
-        {legs.slice(0, index).map((leg) => {
-          const isActive = leg.toIdx === index;
-          return (
-            <path
-              key={leg.key}
-              d={leg.d}
-              fill="none"
-              stroke={leg.isFlight ? FLIGHT : GROUND}
-              strokeWidth={isActive ? 2.5 : 1.6}
-              strokeOpacity={isActive ? 1 : 0.6}
-              strokeDasharray={leg.isFlight ? '4 3' : undefined}
-              strokeLinecap="round"
-              pathLength={100}
-              className={isActive ? 'mini-route-draw' : undefined}
-            />
-          );
-        })}
-        {pts.map((p) => {
-          const isCurrent = p.index === index;
-          return (
-            <g key={p.key}>
-              {isCurrent && (
-                <circle cx={p.x} cy={p.y} r="8" fill={COUNTRY_COLOR[p.country]} fillOpacity="0.3" className="atlas-pulse" />
-              )}
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={isCurrent ? 3.8 : 2.2}
-                fill={p.index <= index ? COUNTRY_COLOR[p.country] : 'rgba(245,246,243,0.3)'}
-              />
-            </g>
-          );
-        })}
       </svg>
     </div>
   );

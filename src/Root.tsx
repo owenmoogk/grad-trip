@@ -1,42 +1,102 @@
-import { useCallback, useEffect, useState } from 'react';
-import App from './App';
-import { SchedulePage } from './components/SchedulePage';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { formatCAD } from './data/format';
+import { trip } from './data/trip';
+import { CalendarTab } from './tabs/CalendarTab';
+import { CostTab } from './tabs/CostTab';
+import { LogisticsTab } from './tabs/LogisticsTab';
+import { MapTab } from './tabs/MapTab';
+import { MealsTab } from './tabs/MealsTab';
+import { OptionsTab } from './tabs/OptionsTab';
+import { ScheduleTab } from './tabs/ScheduleTab';
+import { WeatherTab } from './tabs/WeatherTab';
 
-interface View {
-  name: 'deck' | 'schedule';
-  /** Slide to open the deck on, or stop to scroll the schedule to */
-  target?: string;
+const TABS = [
+  { id: 'calendar', label: 'Calendar', Page: CalendarTab },
+  { id: 'map', label: 'Map', Page: MapTab },
+  { id: 'schedule', label: 'Schedule', Page: ScheduleTab },
+  { id: 'cost', label: 'Cost', Page: CostTab },
+  { id: 'options', label: 'Options', Page: OptionsTab },
+  { id: 'meals', label: 'Meals', Page: MealsTab },
+  { id: 'weather', label: 'Weather', Page: WeatherTab },
+  { id: 'logistics', label: 'Logistics', Page: LogisticsTab },
+] as const;
+
+type TabId = (typeof TABS)[number]['id'];
+
+export interface TabProps {
+  /** Opens the schedule at a day (index into SCHEDULE) */
+  onOpenDay: (day: number) => void;
 }
 
-const readView = (): View => ({
-  name: new URLSearchParams(window.location.search).get('view') === 'schedule' ? 'schedule' : 'deck',
-});
+const readTab = (): TabId => {
+  const view = new URLSearchParams(window.location.search).get('view');
+  return TABS.find((t) => t.id === view)?.id ?? 'calendar';
+};
 
-/** The slide deck and the day-by-day schedule. Which trip is showing lives in the URL, so both read the same one. */
+const plainClick = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/** One page per tab. The tab is in the address, so each one can be linked to. */
 export default function Root() {
-  const [view, setView] = useState<View>(readView);
+  const [tab, setTab] = useState<TabId>(readTab);
+  const nav = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const onPop = () => setView(readView());
+    const onPop = () => setTab(readTab());
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const go = useCallback((next: View) => {
-    const url = new URL(window.location.href);
-    if (next.name === 'schedule') url.searchParams.set('view', 'schedule');
-    else url.searchParams.delete('view');
-    try {
-      window.history.pushState(null, '', url.toString());
-    } catch {
-      // ignore sandboxed history restrictions
-    }
-    setView(next);
+  const active = TABS.find((t) => t.id === tab)!;
+
+  useLayoutEffect(() => {
+    document.title = `${active.label} · ${trip.docTitle}`;
+    const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+
+    // On a phone the tabs scroll sideways, so keep the current one in sight
+    const bar = nav.current;
+    const link = bar?.querySelector<HTMLElement>('[aria-current]');
+    if (bar && link) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+  }, [active]);
+
+  const go = useCallback((id: TabId, hash = '') => {
+    window.history.pushState(null, '', `?view=${id}${hash}`);
+    setTab(id);
   }, []);
 
-  return view.name === 'schedule' ? (
-    <SchedulePage startStop={view.target} onOpenDeck={(slideId) => go({ name: 'deck', target: slideId })} />
-  ) : (
-    <App startSlideId={view.target} onOpenSchedule={(stopKey) => go({ name: 'schedule', target: stopKey })} />
+  const onOpenDay = useCallback((day: number) => go('schedule', `#day-${day}`), [go]);
+
+  return (
+    <>
+      <header className="site-head">
+        <div className="site-title">
+          <strong>{trip.brandTitle}</strong>
+          <span>
+            May 6-28 · {trip.routeStops.length} stops · {formatCAD(trip.total)} each
+          </span>
+        </div>
+        <nav className="tabs" aria-label="Sections" ref={nav}>
+          {TABS.map((t) => (
+            <a
+              key={t.id}
+              href={`?view=${t.id}`}
+              aria-current={t.id === tab ? 'page' : undefined}
+              onClick={(e) => {
+                if (!plainClick(e)) return;
+                e.preventDefault();
+                go(t.id);
+                if (t.id === tab) window.scrollTo(0, 0);
+              }}
+            >
+              {t.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      <main className="page" key={tab}>
+        <active.Page onOpenDay={onOpenDay} />
+      </main>
+    </>
   );
 }
