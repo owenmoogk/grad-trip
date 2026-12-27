@@ -1,5 +1,7 @@
 # Trip audit, checked December 27, 2026
 
+Matches the schedule as of December 27, after the change to four meals.
+
 97 numbered notes: 9 to fix first, then a day-by-day list, then the site and budget. A few only confirm that something in the plan is right. Nothing in the schedule has been changed yet.
 
 **How far to trust this.** Facts come from web search summaries. I could not open the source pages themselves, so confirm anything marked **[check]** before paying. Drive distances come from OpenStreetMap routing. Its times assume empty roads, so the "plan for" times are my estimates with traffic, using published guides where I found them. Fixes with no source are my judgement.
@@ -16,7 +18,7 @@
 | 6 | **Manta day has no spare day.** It is on Thursday and we leave Friday morning. | Swap: mantas and Penida on Wednesday, beach on Thursday. Bad seas then only cost us the beach day. |
 | 7 | **Swimming at Dream Beach is risky.** Guides advise against it because of strong waves and a rip current. The plan has us swimming there on two days, and "surf if we want" there too. | Swim at Mushroom Bay. Keep Dream Beach for the view. ([source](https://www.beachatlas.com/dream)) |
 | 8 | **The Huashan morning is missing about an hour.** The 7:30 AM train leaves from a station 14 km from the hotel, and the plan has no row for getting there. | Leave the hotel by 6:20 AM, or take a train around 8:00. |
-| 9 | **Several restaurants may be gone or shut when we arrive.** De Fa Chang is marked offline on Ctrip. Dim Sum Square is marked closed on Foursquare. A Baheli in Futian is listed as opening at 5:00 PM, and we go for lunch. | See the restaurant table below. |
+| 9 | **Several restaurants are unconfirmed.** De Fa Chang is marked offline on Ctrip. Dim Sum Square is marked closed on Foursquare and has three different addresses online. | See the restaurant table below. |
 
 ## 2. Hard deadlines
 
@@ -74,16 +76,14 @@
 | --- | --- | --- |
 | Dali Renjia, Beijing | Not found at Baochao Hutong. A Yunnan place with the same Chinese name, Dali Courtyard, is listed at 67 Xiaojingchang Hutong with set menus from ¥150 | Confirm which one we mean. Dinner here is over our daily food budget |
 | Siji Minfu, Beijing | Listed as open 10:30 to 21:30 on weekdays in February 2026. Always queues. Sunday hours need a check | Keep. Take a number online from the van. ([source](https://english.beijing.gov.cn/latest/news/202602/t20260219_4526516.html)) |
-| Dini's, Beijing (kosher) | Could not confirm it is open | Contact Chabad of Beijing before relying on it |
 | De Fa Chang, Xi'an | Marked offline on Ctrip, no reason given | Call, or eat dumplings near the Bell Tower instead |
-| Gongpopo, Wulingyuan | Not found. A similar name turned up at Tianmen Mountain, a different area | Fuzhengyi (富正毅三下锅, 3rd shop) is in Wulingyuan and serves the same dry pot |
-| Baheli, Futian | Haiji branch at 226 Nanyuan Road is listed as 5 PM to 3 AM | Find a branch that opens for lunch, or have it for dinner |
-| TianTian YuGang, Shenzhen | No sign of a Huaqiangbei branch | Drop it. Pick another fish place |
-| Dim Sum Square, Hong Kong | Sources disagree on open or closed, 8 or 10 AM on Sunday, and 78 or 88 Jervois Street | Call +852 2851 8088, or eat near the hotel |
+| Banxi Xiaoguan, Wulingyuan | New pick. I could not confirm its hours | Check on Amap. Fuzhengyi (富正毅三下锅, 3rd shop) in Wulingyuan is a backup for dry pot |
+| Baheli, COCO Park, Futian | New pick. I could not confirm it opens for lunch. Another branch, on Nanyuan Road, is listed as 5 PM to 3 AM | Check lunch hours. If shut, use Phoenix House, the plan B |
+| Dim Sum Square, Hong Kong | Our new address, 27 Hillier Street, is in one listing. Others say 78 or 88 Jervois Street. Sources also disagree on open or closed, and 8 or 10 AM on Sunday | Call +852 2851 8088, or eat near the hotel |
 | Yung Kee, Hong Kong | Open daily 11:00 to 22:30 | Fine, but pricey, and it means crossing the harbour again |
-| Mul Hayam, Hong Kong (kosher) | 62 Mody Road, near the hotel. A 2024 listing says Sun-Thu 12:00-22:00, closed Fri and Sat | Works for Sunday, not for Saturday night. Call +852 2368 0061 |
+| Mul Hayam, Hong Kong (plan B) | 62 Mody Road, near the hotel. A 2024 listing says Sun-Thu 12:00-22:00, closed Fri and Sat | Works for Sunday. Call +852 2368 0061 |
 | Warung Mak Beng, Sanur | Open daily 8:00 to 22:00, busiest 2 to 7 PM | Good as planned |
-| Ayam Betutu Gilimanuk, Tuban | Open from 8:30 or 9:00 | Good, but almost nothing kosher |
+| Ayam Betutu Gilimanuk, Tuban | Open from 8:30 or 9:00 | Good as planned |
 
 ## 5. Day by day
 
@@ -109,7 +109,7 @@
 24. Leaving at 7:00 instead of 7:30 gives a cooler hike and an easier drive back.
 25. The bad-weather plan needs the driver to agree to Mutianyu in advance. Put it in the booking.
 26. We go to a popular restaurant straight from a sweaty hike. Bring a clean shirt, or accept a 7:30 PM dinner after a shower.
-27. "Sour-broth fish slices" are sometimes catfish or basa, which have no scales, so not kosher. Ask which fish.
+27. The backup hotpot place also has queues. Decide by 6:30 PM so nobody waits twice.
 
 ### Mon May 10: Beijing to Xi'an
 28. I found no direct train near 9:00 taking 4 h 15. Recent listings show 7:00 and 7:55 (just over 4 h) and 9:40 (almost 6 h). **[check]** the new timetable.
@@ -206,7 +206,7 @@
 
 97. Smaller items, grouped:
     - **Rest and Friday night.** The site says no flights on a Friday night or Saturday. If that is for Shabbat, the May 14 train, the May 15 train and the May 22 canyoning also fall inside it. Decide together if those are fine.
-    - **Kosher definition.** The plan uses "vegetarian, or fish with fins and scales". Woks, frying oil and stock are shared almost everywhere. Agree on whether that is acceptable.
+    - **Diet.** The kosher and vegetarian orders were removed from the schedule on Dec 27. If anyone still needs them, they have to go back in, because many of these places serve little else but meat.
     - **Beijing backup room.** It is called "Tangfu Dynasty Wangfujing", but its link is for a Nanluoguxiang hotel. Check which one it is.
     - **Missing costs.** Lembongan rides, Uluwatu rides for three days, the health certificate, laundry and bag storage.
     - **Food.** CA$45 a day is fine on average, but Dali Courtyard, Siji Minfu, Yung Kee and Jimbaran are all above it.
