@@ -408,7 +408,7 @@ const TRIP: TripSpec = {
     { title: 'Shared Ijen tour', instead: 'The private Ijen tour', delta: -140, desc: 'Listed from about US$99 with a room. We would share the car and follow their pickup and drop-off points.', pick: 'Private, so we can end in Uluwatu', day: 18, photo: 'jv_city' },
     { title: 'Tianmen Mountain', instead: 'The glass bridge and zipline', delta: 0, desc: 'Cable car, cliff walkway and the 999 steps on Friday morning, then the same 3:10 PM train. The station is in the same city, so timing is easier.', pick: 'Glass bridge', day: 8, photo: 'zjj_tianmen' },
     { title: 'Straight to Hong Kong', instead: 'The Shenzhen day', delta: 0, desc: 'Stay on the same train and arrive about 9:51 PM on May 14. One less hotel move and a second full day in Hong Kong, enough for the Peak or the hike-in beach at Tai Long Wan.', pick: 'Personal choice', day: 9, photo: 'hk_city' },
-    { title: 'Peking duck', instead: "Sunday's lamb hotpot", delta: 0, desc: "Siji Minfu, with a queue. Dini's is the kosher option.", pick: 'Personal choice', day: 3, photo: 'bj_duck' },
+    { title: 'Copper-pot lamb hotpot', instead: "Sunday's Peking duck", delta: 0, desc: 'Jubaoyuan in Niujie, with a queue. We already have beef hotpot in Shenzhen.', pick: 'Peking duck', day: 3, photo: 'bj_hotpot' },
     { title: '260 m bungee', instead: 'The glass bridge zipline', delta: 640, desc: '¥2,998 off the glass bridge. Friday morning is already tight, so it may not fit before the train.', pick: 'Personal choice', day: 8, photo: 'zjj_bridge' },
   ],
 };

@@ -38,6 +38,16 @@ const Row: React.FC<{ row: ScheduleRow }> = ({ row }) => (
         {row.optional && <span className="optional">Optional</span>}
       </h3>
       {row.note && <p>{row.note}</p>}
+      {row.order && (
+        <>
+          <p>
+            <strong>Regular:</strong> {row.order.regular}
+          </p>
+          <p>
+            <strong>Kosher:</strong> {row.order.kosher}
+          </p>
+        </>
+      )}
       {row.planB && (
         <div className="plan-b">
           {row.planB.photo && <Thumb id={row.planB.photo} label={`Plan B: ${row.what}`} />}
@@ -108,7 +118,8 @@ export const ScheduleTab: React.FC = () => (
   <>
     <PageHead title="Day by day">
       Nothing is booked yet, and many times are estimates. Prices are per person and include the room each night. Meals
-      and city transit are on the Cost tab.
+      and city transit are on the Cost tab. Kosher orders are vegetarian, or fish with fins and scales. Ask for no lard, meat
+      broth, oyster sauce or shrimp paste.
     </PageHead>
 
     <nav className="jump" aria-label="Jump to a stop">

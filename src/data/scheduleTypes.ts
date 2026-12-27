@@ -19,6 +19,8 @@ export interface ScheduleRow {
   optional?: boolean;
   where: string;
   note?: string;
+  /** What to eat. Kosher means vegetarian, or fish with fins and scales */
+  order?: { regular: string; kosher: string };
   /** Booking page or guide */
   link?: string;
   /** Google Maps search for the place */
