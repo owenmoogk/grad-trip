@@ -38,12 +38,6 @@ const beijing: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Copper-pot lamb hotpot', where: 'Jubaoyuan on Niujie, Sunday after the hike. Halal, so no pork' },
-    { dish: 'Dumplings', where: 'The ones we make in class', swap: 'Ask for egg, tofu or lamb fillings' },
-    { dish: 'Peking duck', where: 'Siji Minfu, if we want it instead of hotpot. Queue early', swap: "Dini's is the kosher option" },
-    { dish: 'Jianbing', where: 'Any hutong cart with a line at breakfast', swap: 'Skip the sausage. Egg and crispy wonton is the classic' },
-  ],
   weather: { label: 'Beijing', low: 13, high: 26, rain: 30, days: 6, note: 'Dry and clear. Bring a light jacket for the ridge' },
 };
 
@@ -80,12 +74,6 @@ const xian: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Soup dumplings', where: 'Jia San in the Muslim Quarter. Beef and lamb only' },
-    { dish: 'Biangbiang noodles', where: 'Near the Bell Tower, after Huashan' },
-    { dish: 'Yangrou paomo', where: 'Muslim Quarter. You tear the flatbread into the lamb soup yourself' },
-    { dish: 'Shaanxi street food', where: 'Yongxingfang, stalls from all over the province', swap: 'Some stalls use pork. Ask, or stay in the Muslim Quarter' },
-  ],
   weather: { label: "Xi'an", low: 14, high: 26, rain: 68, days: 9, note: 'Warm in town. Huashan is about 10C colder and windy' },
 };
 
@@ -121,11 +109,6 @@ const zhangjiajie: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Sanxiaguo', where: 'Tujia dry pot at Gongpopo, Wulingyuan', swap: 'Usually pork. Order it with tofu and mushrooms' },
-    { dish: 'Sour fish hotpot', where: 'Wulingyuan riverside restaurants', swap: 'Ask for grass carp (草鱼), not catfish' },
-    { dish: 'Smoked mountain tofu', where: 'Grilled with chili at trail stalls inside the park' },
-  ],
   weather: { label: 'Zhangjiajie', low: 18, high: 27, rain: 205, days: 16, note: 'Showers and fog are likely, and we only have one full day at the pillars' },
 };
 
@@ -162,10 +145,6 @@ const shenzhen: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Hand-cut beef hotpot', where: 'Baheli, Futian. Beef only, in a clear broth. The best cuts sell out before evening' },
-    { dish: 'Rice noodle rolls', where: 'Breakfast in Futian', swap: 'Ask for beef or egg. The other usual fillings are pork and shrimp' },
-  ],
   weather: { label: 'Shenzhen', low: 23, high: 30, rain: 240, days: 15, note: 'Hot, humid and showery. Everything but the sunset works in the rain' },
 };
 
@@ -201,11 +180,6 @@ const hongkong: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Dim sum', where: 'Islamic Centre Canteen, Wan Chai. Halal, so no pork' },
-    { dish: 'Roast goose', where: "Kam's Roast Goose, Wan Chai. Go early to beat the line", swap: 'Mul Hayam in Tsim Sha Tsui is kosher meat' },
-    { dish: 'Night market snacks', where: 'Temple Street, if we still have energy' },
-  ],
   weather: { label: 'Hong Kong', low: 24, high: 29, rain: 295, days: 15, note: 'Hot and humid with warm water. Watch for thunderstorm warnings on the trail day' },
 };
 
@@ -250,11 +224,6 @@ const nusa: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Crispy fried fish and sambal', where: 'Warung Mak Beng, Sanur. One set meal since 1941', swap: 'Ask for the sambal without shrimp paste' },
-    { dish: 'Grilled fish on the beach', where: 'Jungutbatu warungs', swap: 'Choose snapper or tuna, not squid or prawns' },
-    { dish: 'Nasi goreng and fresh juice', where: 'Breakfast almost anywhere', swap: 'Ask for no shrimp paste and no prawn crackers' },
-  ],
   weather: { label: 'Nusa islands', low: 24, high: 31, rain: 60, days: 5, note: 'Dry and sunny. The water is cooler around the manta sites' },
 };
 
@@ -291,11 +260,6 @@ const ubud: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Lunch by the rice fields', where: 'On arrival, before the silver class' },
-    { dish: 'Tempeh and gado-gado', where: 'Any warung near Jalan Bisma', swap: 'Check for shrimp paste in the peanut sauce' },
-    { dish: 'Babi guling', where: 'The famous roast suckling pig', swap: 'Pork. Have bebek betutu (slow-cooked duck) instead' },
-  ],
   weather: { label: 'Ubud', low: 21, high: 30, rain: 85, days: 7, note: 'Green and mostly dry. Showers tend to come in the afternoon' },
 };
 
@@ -330,10 +294,6 @@ const ijen: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Nasi tempong', where: 'Banyuwangi, at 5 PM. Rice with a very spicy sambal, then bed by 7', swap: 'Ask for the sambal without shrimp paste' },
-    { dish: 'Breakfast after the hike', where: 'Banyuwangi, before the ferry back to Bali' },
-  ],
   weather: { label: 'Ijen', low: 8, high: 24, rain: 65, days: 6, note: 'Start of the dry season. Close to 10C at the rim before dawn, so bring a warm layer' },
 };
 
@@ -370,11 +330,6 @@ const uluwatu: Stop = {
       },
     ],
   },
-  eats: [
-    { dish: 'Grilled snapper on the sand', where: 'Jimbaran Bay, last night. Arrive for sunset', swap: 'Skip the prawns and squid' },
-    { dish: 'Betutu', where: 'Ayam Betutu Khas Gilimanuk, Tuban, on the way to the airport. Spiced slow-cooked chicken or duck' },
-    { dish: 'Warung dinner', where: 'Around Uluwatu, after the fire dance' },
-  ],
   weather: { label: 'Uluwatu', low: 24, high: 31, rain: 75, days: 6, note: 'Dry season is settling in. Sunny, with a sea breeze' },
   departure: 'Thu May 27: fly from Bali, landing in Toronto Fri May 28',
 };
@@ -424,22 +379,6 @@ const TRIP: TripSpec = {
   routeH1: 'Beijing to Bali',
   routeSubtitle: 'Nine stops, ten nights in each country. Pick a stop to see what we do there.',
   stops: [beijing, xian, zhangjiajie, shenzhen, hongkong, nusa, ubud, ijen, uluwatu],
-  foodH1: 'Eating well in both countries, kosher or not',
-  foodSubtitle: 'The Muslim-Chinese kitchens are some of the best food on the trip and never use pork. In Bali, ask about shrimp paste.',
-  kosherPitfalls: [
-    { term: 'Pork lard', local: '猪油', fix: 'Standard in Hunan woks. Ask for vegetable oil (植物油)' },
-    { term: 'Oyster sauce', local: '蚝油', fix: 'On most stir-fried greens. Ask for soy sauce only (不要蚝油)' },
-    { term: 'Minced pork "garnish"', local: '肉末', fix: 'Turns up on tofu and green beans. Say 不要肉末' },
-    { term: 'Bone broth', local: '高汤', fix: 'Under most noodle soups. Go for dry or cold noodles' },
-    { term: 'Shrimp paste', local: 'terasi', fix: 'In most sambal and gado-gado. Ask for "tanpa terasi"' },
-  ],
-  kosherAnchors: [
-    { city: 'Beijing', spot: "Dini's, glatt kosher Chinese food and schnitzel" },
-    { city: "Xi'an", spot: 'Muslim Quarter. Halal, not kosher, but pork-free throughout' },
-    { city: 'Hong Kong', spot: 'Mul Hayam (mehadrin meat) and Chabad of Kowloon' },
-    { city: 'Bali', spot: 'Chabad of Bali, near Seminyak' },
-  ],
-  foodBlurb: 'Look for 清真 (halal) signs in any Chinese city: lamb, beef and noodles, no pork. Confirm Chabad hours before relying on them.',
   cutLevers: [
     { id: 'ijen', label: 'Skip Ijen, third night in Ubud', save: 260 },
     { id: 'manta', label: 'Skip the manta snorkel', save: 126 },

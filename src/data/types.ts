@@ -12,13 +12,6 @@ export type CostKind =
   | 'extras'
   | 'buffer';
 
-export interface Eat {
-  dish: string;
-  where: string;
-  /** Set when the dish is pork, shellfish or otherwise not kosher-friendly */
-  swap?: string;
-}
-
 /** Nights and price come from the schedule, matched by name. */
 export interface StaySpec {
   name: string;
@@ -56,7 +49,6 @@ export interface Stop {
   arrive: { how: string; duration: string; mode: LegMode; cost?: number; note?: string };
   highlights: { day: string; title: string }[];
   stay: { area: string; places: StaySpec[] };
-  eats: Eat[];
   weather: { label: string; low: number; high: number; rain: number; days: number; note: string };
   departure?: string;
 }
@@ -107,11 +99,6 @@ export interface TripSpec {
   routeH1: string;
   routeSubtitle: string;
   stops: Stop[];
-  foodH1: string;
-  foodSubtitle: string;
-  kosherPitfalls: { term: string; local: string; fix: string }[];
-  kosherAnchors: { city: string; spot: string }[];
-  foodBlurb: string;
   cutLevers: { id: string; label: string; save: number }[];
   weatherH1: string;
   weatherSubtitle: string;

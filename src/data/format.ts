@@ -17,3 +17,6 @@ export function formatDay(day: number, opts: Intl.DateTimeFormatOptions): string
 
 /** "May 8" */
 export const dayLabel = (day: number) => formatDay(day, { month: 'short', day: 'numeric' });
+
+/** The most each of us wants to spend, in CAD */
+export const CAP = 7000;

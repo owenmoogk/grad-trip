@@ -1,12 +1,39 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { TabProps } from '../Root';
 import { PageHead } from '../components/PageHead';
 import { Thumb } from '../components/Thumb';
-import { dayLabel, formatCAD } from '../data/format';
+import { CAP, dayLabel, formatCAD } from '../data/format';
 import { trip } from '../data/trip';
 
 const change = (delta: number) =>
   delta === 0 ? 'About the same' : `About ${formatCAD(Math.abs(delta))} ${delta < 0 ? 'less' : 'more'}`;
+
+const Savings: React.FC = () => {
+  const [cuts, setCuts] = useState<string[]>([]);
+  const saved = trip.cutLevers.filter((c) => cuts.includes(c.id)).reduce((sum, c) => sum + c.save, 0);
+  const total = trip.total - saved;
+
+  return (
+    <section className="block savings">
+      <h2>Ways to spend less</h2>
+      <p>Tick one to see the new total.</p>
+      {trip.cutLevers.map((c) => (
+        <label key={c.id} className="cut">
+          <input
+            type="checkbox"
+            checked={cuts.includes(c.id)}
+            onChange={() => setCuts((p) => (p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id]))}
+          />
+          <span>{c.label}</span>
+          <strong className="tabular">-{formatCAD(c.save)}</strong>
+        </label>
+      ))}
+      <p className="savings-total tabular" aria-live="polite">
+        <strong>{formatCAD(total)}</strong> each, {formatCAD(CAP - total)} under our {formatCAD(CAP)} limit
+      </p>
+    </section>
+  );
+};
 
 export const OptionsTab: React.FC<TabProps> = ({ onOpenDay }) => (
   <>
@@ -46,6 +73,8 @@ export const OptionsTab: React.FC<TabProps> = ({ onOpenDay }) => (
         </li>
       ))}
     </ul>
+
+    <Savings />
 
     <section className="block">
       <h2>What the current plan gives up</h2>

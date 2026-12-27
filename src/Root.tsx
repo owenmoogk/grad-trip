@@ -5,7 +5,6 @@ import { CalendarTab } from './tabs/CalendarTab';
 import { CostTab } from './tabs/CostTab';
 import { LogisticsTab } from './tabs/LogisticsTab';
 import { MapTab } from './tabs/MapTab';
-import { MealsTab } from './tabs/MealsTab';
 import { OptionsTab } from './tabs/OptionsTab';
 import { ScheduleTab } from './tabs/ScheduleTab';
 import { WeatherTab } from './tabs/WeatherTab';
@@ -15,8 +14,8 @@ const TABS = [
   { id: 'map', label: 'Map', Page: MapTab },
   { id: 'schedule', label: 'Schedule', Page: ScheduleTab },
   { id: 'cost', label: 'Cost', Page: CostTab },
-  { id: 'options', label: 'Options', Page: OptionsTab },
-  { id: 'meals', label: 'Meals', Page: MealsTab },
+  // Not in the tab bar. Still opens at ?view=options
+  { id: 'options', label: 'Options', Page: OptionsTab, hidden: true },
   { id: 'weather', label: 'Weather', Page: WeatherTab },
   { id: 'logistics', label: 'Logistics', Page: LogisticsTab },
 ] as const;
@@ -77,7 +76,7 @@ export default function Root() {
           </span>
         </div>
         <nav className="tabs" aria-label="Sections" ref={nav}>
-          {TABS.map((t) => (
+          {TABS.filter((t) => !('hidden' in t)).map((t) => (
             <a
               key={t.id}
               href={`?view=${t.id}`}

@@ -7,9 +7,8 @@ Trip site for one trip: China, then Indonesia, May 6 to 28, 2027, for five peopl
 | Calendar | The whole trip at a glance | `/` |
 | Map | The route, and what we do at each stop | `/?view=map` |
 | Schedule | Every day, with times, prices, pictures and plan Bs | `/?view=schedule` |
-| Cost | The budget, and ways to spend less | `/?view=cost` |
-| Options | Swaps we could still make | `/?view=options` |
-| Meals | Where we eat, kosher places and ingredients to watch | `/?view=meals` |
+| Cost | The budget, and what is in each part | `/?view=cost` |
+| Options | Swaps we could still make, and ways to spend less. Hidden from the tab bar | `/?view=options` |
 | Weather | What to expect at each stop | `/?view=weather` |
 | Logistics | Visas, apps, payments, scams, safety and packing | `/?view=logistics` |
 
