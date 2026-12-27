@@ -20,7 +20,7 @@ export interface ScheduleRow {
   where: string;
   note?: string;
   /** What to eat */
-  order?: string;
+  order?: { regular: string; kosher: string };
   /** Booking page or guide */
   link?: string;
   /** Google Maps search for the place */

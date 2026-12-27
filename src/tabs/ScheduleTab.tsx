@@ -39,9 +39,14 @@ const Row: React.FC<{ row: ScheduleRow }> = ({ row }) => (
       </h3>
       {row.note && <p>{row.note}</p>}
       {row.order && (
-        <p>
-          <strong>Order:</strong> {row.order}
-        </p>
+        <>
+          <p>
+            <strong>Regular:</strong> {row.order.regular}
+          </p>
+          <p>
+            <strong>Kosher:</strong> {row.order.kosher}
+          </p>
+        </>
       )}
       {row.planB && (
         <div className="plan-b">
