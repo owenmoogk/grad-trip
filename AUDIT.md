@@ -200,12 +200,12 @@ Matches the schedule as of December 27, after the change to four meals.
 
 ### Tue May 25 to Fri May 28: Uluwatu and home
 95. The surf lesson must follow the tide, because low tide exposes the reef. Get the time from the school, then plan the day around it. Jimbaran at 6:00 PM is also too late, since the sun sets at 6:06. Arrive at 5:15.
-96. The flight home is not chosen, so the last day cannot be checked. A late departure needs a room or luggage storage after checkout. A 1:20 AM flight would mean leaving Wednesday night.
+96. The flight home is not chosen, so the last day cannot be checked. A late departure needs a room or luggage storage after checkout. A 1:20 AM flight would mean leaving Wednesday night. We do not fly on Shabbat, so pick one that lands in Toronto by Friday afternoon, with room for a delay before sunset at about 8:50 PM.
 
 ## 6. Site and budget
 
 97. Smaller items, grouped:
-    - **Rest and Friday night.** The site says no flights on a Friday night or Saturday. If that is for Shabbat, the May 14 train, the May 15 train and the May 22 canyoning also fall inside it. Decide together if those are fine.
+    - **Shabbat (decided Dec 29).** We avoid flying from Friday sunset to Saturday night. Trains are fine, so the May 14 and 15 trains can stay. No flight in the plan falls inside Shabbat: we land in Beijing at 4:55 PM on Friday May 7, before sunset. The flight home must land in Toronto before sunset on Friday May 28, see #96.
     - **Diet.** The kosher and vegetarian orders were removed from the schedule on Dec 27. If anyone still needs them, they have to go back in, because many of these places serve little else but meat.
     - **Beijing backup room.** It is called "Tangfu Dynasty Wangfujing", but its link is for a Nanluoguxiang hotel. Check which one it is.
     - **Missing costs.** Lembongan rides, Uluwatu rides for three days, the health certificate, laundry and bag storage.
